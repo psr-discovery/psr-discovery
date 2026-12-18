@@ -33,6 +33,12 @@
     "symfony/clock": "^6.4 || ^7.4 || ^8.0",
     "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.0",
     "symfony/http-client": "^6.4 || ^7.4 || ^8.0",
+    "tempest/cache": "^3.10",
+    "tempest/clock": "^3.10",
+    "tempest/container": "^3.10",
+    "tempest/core": "^3.10",
+    "tempest/event-bus": "^3.10",
+    "tempest/log": "^3.10",
     "vimeo/psalm": "^7.43"
   },
   "conflict": {
