@@ -23,5 +23,8 @@
             <directory suffix=".php">packages/*/src</directory>
             <directory suffix=".php">tools/src</directory>
         </include>
+        <exclude>
+            <directory suffix=".php">packages/discovery/src/Internal/Providers</directory>
+        </exclude>
     </source>
 </phpunit>

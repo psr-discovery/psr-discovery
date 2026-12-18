@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace PsrDiscovery\Tools\Registry;
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+$root = dirname(__DIR__, 2);
+$relative = 'packages/discovery/src/Internal/Registry.php';
+$classes = Generator::scan($root . '/packages/discovery/src/Internal/Providers', 'PsrDiscovery\\Internal\\Providers');
+$command = new Command($root . '/' . $relative, new Generator($classes), 'PsrDiscovery\\Internal', 'Registry');
+
+if (!in_array('--check', $argv ?? [], true)) {
+    echo $command->write(), PHP_EOL;
+
+    exit(0);
+}
+
+if (!$command->check()) {
+    fwrite(STDERR, "{$relative} is out of date: run composer registry." . PHP_EOL);
+
+    exit(1);
+}
+
+echo "{$relative} is up to date.", PHP_EOL;

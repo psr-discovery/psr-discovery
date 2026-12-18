@@ -16,6 +16,14 @@ composer check
 
 `composer bench` runs the phpbench suite in `benchmarks/v2`. `composer bench:v1` installs version 1 into `benchmarks/v1` and runs the same subjects against it, so the two can be compared on one machine. CI reports both and gates on neither.
 
+## Adding or changing a provider
+
+Built-in providers live in `packages/discovery/src/Internal/Providers`, one class per PSR. Each builder is a public static method with a `#[Builds]` attribute naming the interfaces it builds, the package and its version range, and `testing: true` for fakes and mocks. Its native return type must be exactly those interfaces (an intersection when there are several), and it may take the `Discovery` engine to resolve what it needs. Declaration order is priority. A package that is recognised but only the application can configure gets a `#[Hint]` on the class.
+
+After any change, run `composer registry`. It checks every builder and writes `packages/discovery/src/Internal/Registry.php`, the constant registry the engine reads; the tests fail while that file is out of date. Version ranges must be numeric (`^1.0 || ^2.0`), not branches, so they can be compiled into bounds.
+
+The monorepo cannot install every implementation at once, so PHPStan and Psalm do not report unknown classes or return types in the provider classes, and coverage leaves them out. Check the constructor of the implementation upstream at the lowest and the highest version of its range.
+
 ## Rules the validator enforces
 
 `composer monorepo:validate` fails when a package breaks the packaging rules: its name, the dual licence and identical licence files, the PHP 8.5 floor, runtime dependencies limited to `php`, `ext-*`, `psr/*`, sibling packages, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`, one PSR-4 namespace under `PsrDiscovery\\`, no `extra.branch-alias` (packages take their version from the `N.x` branch), sibling constraints on the current major, and registration in the root `composer.json` and `phpunit.xml.dist`. It also checks that each package README has the sections Installation, Quickstart, Core concepts, Testing, Errors and Next steps, in that order, and names every public class, method, constant and property outside `Internal` namespaces.

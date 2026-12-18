@@ -21,26 +21,20 @@ final class ResolveBench
     public function setUp(): void
     {
         $this->providers = HttpProviders::all();
-        $this->warm = new Discovery(...$this->providers);
+        $this->warm = new Discovery();
         $this->warm->get(ClientInterface::class);
         Discover::reset();
-        Discover::register(...HttpProviders::all());
         Discover::httpClient();
     }
 
     public function benchFirstLookup(): void
     {
-        new Discovery(...HttpProviders::all())->get(ClientInterface::class);
+        new Discovery()->get(ClientInterface::class);
     }
 
-    public function benchFirstLookupWithTheProviderListBuilt(): void
+    public function benchFirstLookupThroughRegisteredProviders(): void
     {
         new Discovery(...$this->providers)->get(ClientInterface::class);
-    }
-
-    public function benchBuildingTheProviderList(): void
-    {
-        HttpProviders::all();
     }
 
     public function benchRepeatedLookup(): void

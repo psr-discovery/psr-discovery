@@ -7,10 +7,15 @@ parameters:
     - packages
     - tools/src
     - tools/bin/monorepo
+    - tools/bin/registry
   ignoreErrors:
     - identifier: method.childParameterType
       path: packages/discovery/src/Discovery.php
       count: 1
+    - identifier: class.notFound
+      path: packages/discovery/src/Internal/Providers/*
+    - identifier: return.type
+      path: packages/discovery/src/Internal/Providers/*
   excludePaths:
     analyseAndScan:
       - packages/*/tests

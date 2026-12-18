@@ -12,6 +12,7 @@
         <directory name="packages" />
         <directory name="tools/src" />
         <file name="tools/bin/monorepo" />
+        <file name="tools/bin/registry" />
         <ignoreFiles allowMissingFiles="true">
             <directory name="vendor" />
             <directory name="packages/*/tests" />
@@ -43,5 +44,20 @@
                 <file name="packages/discovery/src/Discovery.php" />
             </errorLevel>
         </MoreSpecificImplementedParamType>
+        <UndefinedClass>
+            <errorLevel type="suppress">
+                <directory name="packages/discovery/src/Internal/Providers" />
+            </errorLevel>
+        </UndefinedClass>
+        <InvalidReturnType>
+            <errorLevel type="suppress">
+                <directory name="packages/discovery/src/Internal/Providers" />
+            </errorLevel>
+        </InvalidReturnType>
+        <InvalidReturnStatement>
+            <errorLevel type="suppress">
+                <directory name="packages/discovery/src/Internal/Providers" />
+            </errorLevel>
+        </InvalidReturnStatement>
     </issueHandlers>
 </psalm>
