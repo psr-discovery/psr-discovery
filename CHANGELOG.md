@@ -23,10 +23,12 @@ All notable changes to this project are documented in this file. The format is b
 - `apix/log` is named as needing configuration instead of being built: a logger with nothing attached writes nowhere. Outside testing, `Discover::logger()` needs a binding or the host container.
 - `Discover::container()` and `Discover::eventDispatcher()` come only from a binding or the host container. A new, empty container or a dispatcher with no listeners is never built; the packages version 1 built (`symfony/dependency-injection`, `php-di/php-di`, `symfony/event-dispatcher`, `league/event` and others) are named as needing configuration.
 - `cache/array-adapter`, `cache/apcu-adapter` and `cache/void-adapter` build one pool for PSR-6 and PSR-16.
+- `symfony/http-client` is discovered from 4.3.7, 4.4.36, 5.3.13, 5.4.2 and 6.0.2 in their branches. Earlier releases build a client whose destructor ends PHP 8.5 with a fatal error, and 5.0 to 5.2 are no longer discovered.
 - `get()` and the shortcuts throw when nothing is found; `find()` returns `null`. Built instances are shared by default; `make()` builds a new one.
 
 ### Removed
 
 - The eight `*-implementations` packages and `psr-discovery/all`, whose registries move into `psr-discovery/discovery`.
 - `art4/requests-psr18-adapter` as a PSR-17 stream factory. Its `createStreamFromFile()` and `createStreamFromResource()` throw, and version 1 wrapped it in a stream implementation of its own; it is still discovered as a client and a request factory.
+- TYPO3 11, which requires `psr/container` 1 and so cannot be installed next to this package.
 - `singleton` parameters, the plural `Discover` methods and the per-registry `use()`, `prefer()`, `add()` and `set()`.

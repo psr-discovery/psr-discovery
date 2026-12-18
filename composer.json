@@ -81,6 +81,7 @@
       "@php vendor/bin/rector process",
       "@php vendor/bin/php-cs-fixer fix"
     ],
+    "matrix": "@php tools/bin/matrix",
     "monorepo:validate": "@php tools/bin/monorepo validate",
     "registry": "@php tools/bin/registry",
     "test": "@php vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation",

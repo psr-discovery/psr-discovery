@@ -1,0 +1,76 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace PsrDiscovery\Tools\Matrix;
+
+use PsrDiscovery\Internal\Registry;
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+$root = dirname(__DIR__, 2);
+$options = getopt('', ['shard:', 'changed:', 'only:', 'report:', 'list']);
+$cells = Cells::from(Registry::BUILDS);
+
+if (is_string($options['changed'] ?? null)) {
+    $builds = [];
+
+    foreach (glob("{$root}/packages/discovery/src/Internal/Providers/*.php") ?: [] as $path) {
+        $relative = substr($path, strlen($root) + 1);
+        $lines = [];
+        exec('git -C ' . escapeshellarg($root) . ' show ' . escapeshellarg("{$options['changed']}:{$relative}") . ' 2>/dev/null', $lines, $code);
+        $builds = [...$builds, ...Changes::builders(0 === $code ? implode("\n", $lines) : '', (string) file_get_contents($path), 'PsrDiscovery\\Internal\\Providers\\' . basename($path, '.php'))];
+    }
+
+    $cells = Cells::only($cells, $builds);
+}
+
+if (is_string($options['only'] ?? null)) {
+    $cells = Cells::only($cells, explode(',', $options['only']));
+}
+
+if (is_string($options['shard'] ?? null)) {
+    [$index, $count] = array_map(intval(...), explode('/', $options['shard'], 2)) + [1, 1];
+    $cells = Cells::shard($cells, $index, $count);
+}
+
+if (isset($options['list'])) {
+    foreach ($cells as $cell) {
+        echo $cell->id(), PHP_EOL;
+    }
+
+    exit(0);
+}
+
+if ([] === $cells) {
+    echo 'No builders to check.', PHP_EOL;
+
+    exit(0);
+}
+
+$work = sys_get_temp_dir() . '/psr-discovery-matrix-' . getmypid();
+$runner = new Runner($root, $work, static function (array $command, string $cwd): array {
+    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd);
+    $output = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return [proc_close($process), $output];
+});
+$results = [];
+
+foreach ($cells as $position => $cell) {
+    $result = $runner->run($cell);
+    $results[] = $result;
+    fwrite(STDERR, sprintf('[%d/%d] %s: %s %s%s', $position + 1, count($cells), $cell->id(), $result->status->value, $result->version ?? '', PHP_EOL));
+    exec('rm -rf ' . escapeshellarg("{$work}/{$cell->slug()}"));
+}
+
+$report = new Report($results);
+echo $report->markdown();
+
+if (is_string($options['report'] ?? null)) {
+    file_put_contents($options['report'], $report->markdown(), FILE_APPEND);
+}
+
+exit($report->failed() ? 1 : 0);

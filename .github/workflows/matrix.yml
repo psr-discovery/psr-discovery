@@ -1,0 +1,38 @@
+name: Install matrix
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: 2.x-dev
+
+jobs:
+  matrix:
+    name: Install matrix (shard ${{ matrix.shard }}/10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          extensions: apcu
+          ini-values: apc.enable_cli=1
+          tools: composer:v2
+      - run: composer update --no-interaction --no-progress
+      - name: Build every provider at both ends of its ranges
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: php tools/bin/matrix --shard="$SHARD/10" --report="$GITHUB_STEP_SUMMARY"
