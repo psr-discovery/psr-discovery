@@ -1,0 +1,24 @@
+{
+  "name": "psr-discovery/benchmarks-v1",
+  "description": "Version 1 of PSR Discovery, installed apart so its benchmarks can run next to version 2.",
+  "license": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "type": "project",
+  "require": {
+    "php": "^8.5",
+    "guzzlehttp/guzzle": "^7.9",
+    "phpbench/phpbench": "^1.7.1",
+    "psr-discovery/discovery": "^1.6",
+    "psr-discovery/http-client-implementations": "^1.10"
+  },
+  "autoload": {
+    "psr-4": {
+      "PsrDiscovery\\Benchmarks\\V1\\": "src/"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

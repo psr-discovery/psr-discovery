@@ -1,0 +1,16 @@
+includes:
+  - vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+  level: max
+  paths:
+    - packages
+    - tools/src
+    - tools/bin/monorepo
+  ignoreErrors:
+    - identifier: method.childParameterType
+      path: packages/discovery/src/Discovery.php
+      count: 1
+  excludePaths:
+    analyseAndScan:
+      - packages/*/tests

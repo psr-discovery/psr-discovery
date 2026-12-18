@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repository is
+
+The PSR Discovery 2 monorepo (`github.com/psr-discovery/psr-discovery`, branch `main`). Each directory in `packages/` is one Composer package. After every check passes on a push to `main` or a tag, CI splits each package into its read-only repository; `packages/discovery` goes to the `2.x` branch of `github.com/psr-discovery/discovery`, whose `1.x` branch still holds version 1. Version 1's other nine repositories live beside this one in the parent directory and are maintained there until 2027-12-31.
+
+The layout and tooling follow the sister monorepo `psr-components`: one shared version, dual MIT and Apache-2.0 licence, `tools/bin/monorepo validate`, Pest 5, PHPStan max with strict rules, Psalm level 1, Rector and php-cs-fixer on PHP 8.5.
+
+## Commands
+
+Run everything from the repository root with PHP 8.5 (`mise trust && mise install` once per checkout; `mise exec -- <command>` if your shell does not activate mise).
+
+- `composer check` - validator, linters and tests
+- `composer test` - Pest, failing on risky tests, warnings and deprecations
+- `composer test:coverage` - Pest with coverage, requires 100% (needs pcov)
+- `composer lint` / `composer lint:fix` - PHPStan, Psalm, Rector, php-cs-fixer
+- `composer monorepo:validate` - packaging rules and README completeness
+- `composer bench` / `composer bench:v1` - phpbench for version 2 (`benchmarks/v2`) and for version 1 installed apart in `benchmarks/v1`
+- Single test: `vendor/bin/pest packages/discovery/tests/DiscoveryTest.php --filter="name"`
+
+## Architecture of `packages/discovery`
+
+- `Discovery` is the engine: a `final readonly` PSR-11 container holding an `Internal\Configuration` (providers, host container, bindings, preferences, testing) and an `Internal\State` (shared instances, the source each interface is being resolved from, cached provider order and eligibility, recorded failures). Every `with` method clones it with a changed configuration and a fresh `State`. PHPStan does not follow PHP 8.5's clone with properties, which is why configuration lives in a value object built from promoted constructor parameters.
+- A lookup tries sources in order: bindings (level 0), the host container (1), providers (2). `State::$active` records the level an interface is being resolved at; a nested lookup of the same interface starts at the next level. That one rule prevents the Tempest loop (host factory calling discovery), lets a binding decorate what providers build, and turns a builder that asks for its own interface into a recorded failure.
+- What the host container returns is never memoized. Provider results and binding-closure results are memoized for `get()`, not for `make()`.
+- Eligibility is `InstalledVersions::isInstalled()` then `satisfies()` (`Internal\Packages`). Providers are ordered testing first (only when testing is on), then by preference, then by position. Failures and wrong types are recorded, never swallowed silently, and feed `explain()` and `NotDiscovered`.
+- `Discover` is the static facade over one engine. The default engine reads `PSR_DISCOVERY_TESTING` from `$_SERVER`, `$_ENV` or `getenv()`.
+- Tests fake installed packages with `tests/Fixtures/Packages`, which calls `InstalledVersions::reload()` with extra package entries and restores the original data after each test.
+
+## Rules every package follows
+
+- PHP `^8.5`; runtime `require` only `php`, `ext-*`, `psr/*`, sibling `psr-discovery/*`, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`.
+- One PSR-4 root per package under `PsrDiscovery\\`; lockstep `extra.branch-alias.dev-main` (`2.0.x-dev`).
+- README sections in order: Installation, Quickstart, Core concepts, Testing, Errors, Next steps; the README names every public symbol outside `Internal`.
+- `declare(strict_types=1)`, `final` classes, `#[Override]` on implemented methods, native types everywhere public, `#[NoDiscard]` on `with` methods. No code comments; PHPDoc only for types native syntax cannot express.
+- Default branch `main`; tags without a `v` prefix; all packages release together.

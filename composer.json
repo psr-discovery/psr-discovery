@@ -1,0 +1,93 @@
+{
+  "name": "psr-discovery/psr-discovery",
+  "description": "The PSR Discovery monorepo: resolve PSR implementations from your application first, a tested default second.",
+  "license": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "type": "project",
+  "require": {
+    "php": "^8.5"
+  },
+  "require-dev": {
+    "ergebnis/composer-normalize": "^2",
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "guzzlehttp/guzzle": "^7.9",
+    "nikic/php-parser": "^5.10",
+    "pestphp/pest": "^5.4",
+    "phpbench/phpbench": "^1.7.1",
+    "phpstan/phpstan": "^2.4",
+    "phpstan/phpstan-strict-rules": "^2",
+    "psr-discovery/discovery": "@dev",
+    "psr/cache": "^3.0",
+    "psr/clock": "^1.0",
+    "psr/event-dispatcher": "^1.0",
+    "psr/http-client": "^1.0",
+    "psr/http-factory": "^1.1",
+    "psr/http-message": "^2.0",
+    "psr/log": "^3.0",
+    "psr/simple-cache": "^3.0",
+    "rector/rector": "^2.9",
+    "vimeo/psalm": "^7.43"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "packages/*",
+      "options": {
+        "symlink": true
+      }
+    }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "autoload-dev": {
+    "psr-4": {
+      "PsrDiscovery\\Benchmarks\\": "benchmarks/v2/",
+      "PsrDiscovery\\Tests\\": "packages/discovery/tests/",
+      "PsrDiscovery\\Tools\\": "tools/src/",
+      "PsrDiscovery\\Tools\\Tests\\": "tools/tests/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "ergebnis/composer-normalize": true,
+      "pestphp/pest-plugin": true
+    },
+    "sort-packages": true
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "2.0.x-dev"
+    }
+  },
+  "scripts": {
+    "bench": "@php vendor/bin/phpbench run --report=aggregate",
+    "bench:v1": [
+      "@composer --working-dir=benchmarks/v1 update --no-interaction --no-progress --quiet",
+      "cd benchmarks/v1 && php vendor/bin/phpbench run --report=aggregate"
+    ],
+    "check": [
+      "@monorepo:validate",
+      "@lint",
+      "@test"
+    ],
+    "lint": [
+      "@php vendor/bin/phpstan analyse --no-progress",
+      "@php vendor/bin/psalm --no-progress",
+      "@php vendor/bin/rector process --dry-run",
+      "@php vendor/bin/php-cs-fixer fix --dry-run --diff"
+    ],
+    "lint:fix": [
+      "@php vendor/bin/rector process",
+      "@php vendor/bin/php-cs-fixer fix"
+    ],
+    "monorepo:validate": "@php tools/bin/monorepo validate",
+    "test": "@php vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation",
+    "test:coverage": "@php vendor/bin/pest --coverage --min=100 --fail-on-risky --fail-on-warning --fail-on-deprecation"
+  },
+  "conflict": {
+    "amphp/dns": "<2.2",
+    "amphp/socket": "<2.3.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "runner.bootstrap": "vendor/autoload.php",
+  "runner.path": "src",
+  "runner.php_config": {
+    "opcache.enable_cli": 1,
+    "opcache.jit": "disable"
+  },
+  "runner.revs": 1000,
+  "runner.iterations": 10,
+  "runner.warmup": 2
+}

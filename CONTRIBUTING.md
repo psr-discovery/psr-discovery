@@ -1,0 +1,25 @@
+# Contributing
+
+Everything is developed here, in the monorepo. Each directory in `packages/` is published to its own read-only repository, where pull requests are closed automatically with a pointer back here.
+
+## Getting set up
+
+```bash
+mise trust && mise install
+composer install
+composer check
+```
+
+`mise.toml` pins PHP 8.5, the oldest version the suite supports. `composer check` runs everything CI runs except the benchmarks: the monorepo validator, PHPStan, Psalm, Rector, php-cs-fixer and the tests. `composer test:coverage` needs pcov or Xdebug and requires 100% line coverage.
+
+## Benchmarks
+
+`composer bench` runs the phpbench suite in `benchmarks/v2`. `composer bench:v1` installs version 1 into `benchmarks/v1` and runs the same subjects against it, so the two can be compared on one machine. CI reports both and gates on neither.
+
+## Rules the validator enforces
+
+`composer monorepo:validate` fails when a package breaks the packaging rules: its name, the dual licence and identical licence files, the PHP 8.5 floor, runtime dependencies limited to `php`, `ext-*`, `psr/*`, sibling packages, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`, one PSR-4 namespace under `PsrDiscovery\\`, the shared version, and registration in the root `composer.json` and `phpunit.xml.dist`. It also checks that each package README has the sections Installation, Quickstart, Core concepts, Testing, Errors and Next steps, in that order, and names every public class, method, constant and property outside `Internal` namespaces.
+
+## Releases
+
+All packages release together with one version number. A release is a commit that moves the `Unreleased` section of `CHANGELOG.md` under the new version, and a tag with no `v` prefix. CI runs every check on the tag and, once they pass, pushes it to every published package repository.
