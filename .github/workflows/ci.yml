@@ -187,6 +187,72 @@ jobs:
           fi
       - run: php probe.php
 
+  drupal:
+    name: Drupal bridge (${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dependencies: [lowest, highest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: pcov
+          tools: composer:v2
+      - name: Install Drupal 11
+        env:
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          composer config --no-plugins allow-plugins.drupal/core-composer-scaffold false
+          composer config --no-plugins allow-plugins.symfony/runtime false
+          composer remove --dev --no-update orchestra/testbench
+          packages=("pestphp/pest:^4.0" "drupal/core:^11.0" "psr-discovery/drupal:@dev")
+          for component in framework-bundle http-kernel dependency-injection event-dispatcher config http-client clock cache; do
+            packages+=("symfony/$component:7.4.*")
+          done
+          composer require --dev --no-update "${packages[@]}"
+          if [ "$DEPENDENCIES" = lowest ]; then
+            composer update --with-all-dependencies --prefer-lowest --prefer-stable --no-interaction --no-progress
+          else
+            composer update --with-all-dependencies --no-interaction --no-progress
+          fi
+          composer show | grep -E '^(drupal/core|pestphp/pest) '
+      - run: vendor/bin/pest -c tools/drupal/phpunit.xml --coverage --min=100 --fail-on-risky --fail-on-warning --fail-on-deprecation
+      - run: vendor/bin/phpstan analyse -c tools/drupal/phpstan.neon --no-progress
+      - run: vendor/bin/psalm --config=tools/drupal/psalm.xml --no-progress
+
+  drupal-smoke:
+    name: Drupal ${{ matrix.drupal }} smoke
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        drupal: ['10.6.0', '^10.6', '11.0.0', '^11.0']
+    defaults:
+      run:
+        working-directory: tools/bridges/drupal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: Install Drupal ${{ matrix.drupal }}
+        env:
+          DRUPAL: ${{ matrix.drupal }}
+        run: |
+          composer require --no-update "drupal/core-recommended:$DRUPAL" "drupal/core-composer-scaffold:$DRUPAL"
+          composer update --no-interaction --no-progress
+          composer show | grep -E '^drupal/core '
+      - run: php probe.php
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
@@ -268,7 +334,7 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, coverage, static, benchmarks, matrix]
+    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, drupal, drupal-smoke, coverage, static, benchmarks, matrix]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed
@@ -298,6 +364,8 @@ jobs:
             key: SPLIT_KEY_CAKEPHP
           - package: discovery
             key: SPLIT_KEY_DISCOVERY
+          - package: drupal
+            key: SPLIT_KEY_DRUPAL
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

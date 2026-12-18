@@ -311,6 +311,15 @@ function widgetReadme(Closure $change): Closure
     };
 }
 
+it('leaves a package the root cannot install out of the root rules', function (): void {
+    $root = monorepoFixture(function (string $root): void {
+        mutateJson($root . '/composer.json', fn(array $c): array => [...$c, 'require-dev' => []]);
+        file_put_contents($root . '/phpunit.xml.dist', '<phpunit/>');
+    });
+
+    expect(array_map(strval(...), new Validator($root, detached: ['widget'])->validate()))->toBe([]);
+});
+
 it('rejects a README without an Errors section when the package has exceptions', function (): void {
     $root = monorepoFixture(function (string $root): void {
         mkdir($root . '/packages/widget/src/Exceptions');

@@ -1,0 +1,72 @@
+{
+  "name": "psr-discovery/bridge-smoke-drupal",
+  "description": "Installs a Drupal site on SQLite with Drush and checks what libraries discover in it.",
+  "license": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "type": "project",
+  "require": {
+    "php": "^8.5",
+    "composer/installers": "^2.3",
+    "drupal/core-composer-scaffold": "^10.6 || ^11.0",
+    "drupal/core-recommended": "^10.6 || ^11.0",
+    "drush/drush": "^13.0",
+    "psr-discovery/drupal": "*"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../../packages/discovery",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "psr-discovery/discovery": "2.x-dev"
+        }
+      }
+    },
+    {
+      "type": "path",
+      "url": "../../../packages/drupal",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "psr-discovery/drupal": "2.x-dev"
+        }
+      }
+    }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "allow-plugins": {
+      "composer/installers": true,
+      "drupal/core-composer-scaffold": true,
+      "symfony/runtime": true
+    },
+    "policy": {
+      "advisories": {
+        "block": false
+      }
+    },
+    "sort-packages": true
+  },
+  "extra": {
+    "drupal-scaffold": {
+      "file-mapping": {
+        "[project-root]/.editorconfig": false,
+        "[project-root]/.gitattributes": false,
+        "[project-root]/recipes/README.txt": false
+      },
+      "gitignore": false,
+      "locations": {
+        "web-root": "web/"
+      }
+    },
+    "installer-paths": {
+      "web/core": [
+        "type:drupal-core"
+      ]
+    }
+  }
+}

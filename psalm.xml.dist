@@ -16,6 +16,7 @@
         <ignoreFiles allowMissingFiles="true">
             <directory name="vendor" />
             <directory name="packages/*/tests" />
+            <directory name="packages/drupal" />
         </ignoreFiles>
     </projectFiles>
     <issueHandlers>

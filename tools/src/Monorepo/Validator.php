@@ -17,7 +17,9 @@ final readonly class Validator
 
     private const string DEPENDENCY = '/^(php|ext-[a-z0-9_]+|psr\/[a-z0-9-]+|psr-discovery\/[a-z0-9-]+|composer-runtime-api|composer-plugin-api|composer\/semver)$/';
 
-    private const array FRAMEWORKS = ['cakephp' => '/^cakephp\/[a-z0-9-]+$/'];
+    private const array FRAMEWORKS = ['cakephp' => '/^cakephp\/[a-z0-9-]+$/', 'drupal' => '/^drupal\/core$/'];
+
+    private const array DETACHED = ['drupal'];
 
     private const string TEMPLATE = 'tools/templates/close-pull-request.yml';
 
@@ -29,11 +31,13 @@ final readonly class Validator
 
     /**
      * @param array<string, non-empty-string> $frameworks
+     * @param list<string> $detached
      */
     public function __construct(
         public string $root,
         public int $major = 2,
         public array $frameworks = self::FRAMEWORKS,
+        public array $detached = self::DETACHED,
     ) {}
 
     /**
@@ -175,16 +179,18 @@ final readonly class Validator
             $add('files', self::WORKFLOW . ' must be identical to ' . self::TEMPLATE . '.');
         }
 
-        $phpunit = is_file("{$this->root}/phpunit.xml.dist") ? (string) file_get_contents("{$this->root}/phpunit.xml.dist") : '';
+        if (!in_array($package, $this->detached, true)) {
+            $phpunit = is_file("{$this->root}/phpunit.xml.dist") ? (string) file_get_contents("{$this->root}/phpunit.xml.dist") : '';
 
-        if (!str_contains($phpunit, "<directory>packages/{$package}/tests</directory>")) {
-            $add('testsuite', "phpunit.xml.dist has no <directory>packages/{$package}/tests</directory> entry.");
-        }
+            if (!str_contains($phpunit, "<directory>packages/{$package}/tests</directory>")) {
+                $add('testsuite', "phpunit.xml.dist has no <directory>packages/{$package}/tests</directory> entry.");
+            }
 
-        $requireDev = self::map($rootManifest['require-dev'] ?? null);
+            $requireDev = self::map($rootManifest['require-dev'] ?? null);
 
-        if ('@dev' !== ($requireDev["psr-discovery/{$package}"] ?? null)) {
-            $add('root', "Root composer.json require-dev must contain \"psr-discovery/{$package}\": \"@dev\".");
+            if ('@dev' !== ($requireDev["psr-discovery/{$package}"] ?? null)) {
+                $add('root', "Root composer.json require-dev must contain \"psr-discovery/{$package}\": \"@dev\".");
+            }
         }
 
         if (is_file("{$directory}/README.md")) {
