@@ -45,6 +45,45 @@ jobs:
           fi
       - run: composer test
 
+  laravel:
+    name: Laravel ${{ matrix.laravel }} bridge (${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        laravel: ['12', '13']
+        dependencies: [lowest, highest]
+        include:
+          - laravel: '12'
+            testbench: '^10.0'
+            pest: '^4.0'
+          - laravel: '13'
+            testbench: '^11.0'
+            pest: '^5.4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: Install Laravel ${{ matrix.laravel }}
+        env:
+          TESTBENCH: ${{ matrix.testbench }}
+          PEST: ${{ matrix.pest }}
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          composer require --dev --no-update "orchestra/testbench:$TESTBENCH" "pestphp/pest:$PEST"
+          if [ "$DEPENDENCIES" = lowest ]; then
+            composer update --with-all-dependencies --prefer-lowest --prefer-stable --no-interaction --no-progress
+          else
+            composer update --with-all-dependencies --no-interaction --no-progress
+          fi
+          composer show laravel/framework orchestra/testbench pestphp/pest
+      - run: vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation packages/discovery/tests/Bridge/LaravelTest.php packages/discovery/tests/HostTest.php
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
@@ -126,7 +165,7 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [tests, coverage, static, benchmarks, matrix]
+    needs: [tests, laravel, coverage, static, benchmarks, matrix]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed
