@@ -33,7 +33,7 @@ Run everything from the repository root with PHP 8.5 (`mise trust && mise instal
 
 ## Provider rules carried over from version 1
 
-- PSR-11 and PSR-14 are never built, only hinted: a fresh container or a dispatcher without listeners is never what a library wants.
+- PSR-11 and PSR-14 are never built, only hinted: a fresh container or a dispatcher without listeners is never what a library wants. The same holds for loggers: only test loggers are built (testing-only); `apix/log`, which writes nowhere until configured, is a hint.
 - Fakes, mocks and test loggers are `testing: true`. The unpublished `psr-mock/*` packages for cache, clock, container, event dispatcher, log and simple cache have no builder until they are released.
 - PSR-6/PSR-16: `cache/array-adapter`, `cache/apcu-adapter` and `cache/void-adapter` are one builder each for both interfaces (one pool). No builder wraps a PSR-6 pool to answer for PSR-16; libraries with several backends and wrappers are hints. `cache/apcu-adapter` throws unless `extension_loaded('apcu')`.
 - PSR-20: only a clock that tells the current time is built, each as its package ships it (timezones differ). Order is `nesbot/carbon` first (Carbon 3 requires `symfony/clock`), then `symfony/clock`, `lcobucci/clock`, `beste/clock`, then by installs; a clock added later goes last. Carbon is built as `FactoryImmutable` and Symfony as `Clock`, which follow test time.

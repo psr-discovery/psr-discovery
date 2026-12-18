@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file. The format is b
 - PHP 8.5 is the minimum.
 - The suite is one monorepo, dual-licensed under MIT and Apache-2.0.
 - `psr-mock/http-client-implementation`, `php-http/mock-client`, `psr-mock/http-factory-implementation` and the test loggers `colinodell/psr-testlogger`, `metasyntactical/inmemory-logger` and `fig/log-test` are used only while testing is on.
+- `apix/log` is named as needing configuration instead of being built: a logger with nothing attached writes nowhere. Outside testing, `Discover::logger()` needs a binding or the host container.
 - `Discover::container()` and `Discover::eventDispatcher()` come only from a binding or the host container. A new, empty container or a dispatcher with no listeners is never built; the packages version 1 built (`symfony/dependency-injection`, `php-di/php-di`, `symfony/event-dispatcher`, `league/event` and others) are named as needing configuration.
 - `cache/array-adapter`, `cache/apcu-adapter` and `cache/void-adapter` build one pool for PSR-6 and PSR-16.
 - `get()` and the shortcuts throw when nothing is found; `find()` returns `null`. Built instances are shared by default; `make()` builds a new one.
