@@ -17,6 +17,8 @@ final readonly class Validator
 
     private const string DEPENDENCY = '/^(php|ext-[a-z0-9_]+|psr\/[a-z0-9-]+|psr-discovery\/[a-z0-9-]+|composer-runtime-api|composer-plugin-api|composer\/semver)$/';
 
+    private const array FRAMEWORKS = ['cakephp' => '/^cakephp\/[a-z0-9-]+$/'];
+
     private const string TEMPLATE = 'tools/templates/close-pull-request.yml';
 
     private const string WORKFLOW = '.github/workflows/close-pull-request.yml';
@@ -25,9 +27,13 @@ final readonly class Validator
 
     private const array OPTIONAL_SECTIONS = ['Testing' => 'src/Testing', 'Errors' => 'src/Exceptions'];
 
+    /**
+     * @param array<string, non-empty-string> $frameworks
+     */
     public function __construct(
         public string $root,
         public int $major = 2,
+        public array $frameworks = self::FRAMEWORKS,
     ) {}
 
     /**
@@ -102,7 +108,7 @@ final readonly class Validator
         foreach (array_keys($require) as $dependency) {
             $dependency = (string) $dependency;
 
-            if (1 !== preg_match(self::DEPENDENCY, $dependency)) {
+            if (1 !== preg_match(self::DEPENDENCY, $dependency) && 1 !== preg_match($this->frameworks[$package] ?? '/(?!)/', $dependency)) {
                 $add('dependencies', "\"{$dependency}\" is not allowed; packages may require only php, ext-*, psr/*, psr-discovery/*, composer-runtime-api, composer-plugin-api and composer/semver.");
             }
         }

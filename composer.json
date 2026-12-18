@@ -10,6 +10,7 @@
     "php": "^8.5"
   },
   "require-dev": {
+    "cakephp/cakephp": "^5.0",
     "ergebnis/composer-normalize": "^2",
     "friendsofphp/php-cs-fixer": "^3.95",
     "guzzlehttp/guzzle": "^7.9",
@@ -19,6 +20,7 @@
     "phpbench/phpbench": "^1.7.1",
     "phpstan/phpstan": "^2.4",
     "phpstan/phpstan-strict-rules": "^2",
+    "psr-discovery/cakephp": "@dev",
     "psr-discovery/discovery": "@dev",
     "psr/cache": "^3.0",
     "psr/clock": "^1.0",
@@ -45,6 +47,7 @@
   "conflict": {
     "amphp/dns": "<2.2",
     "amphp/socket": "<2.3.1",
+    "league/container": "<4.2.3",
     "symfony/clock": "<6.4.3",
     "symfony/event-dispatcher-contracts": "<3.5",
     "symfony/polyfill-php83": "<1.30",
@@ -65,6 +68,7 @@
   "autoload-dev": {
     "psr-4": {
       "PsrDiscovery\\Benchmarks\\": "benchmarks/v2/",
+      "PsrDiscovery\\CakePHP\\Tests\\": "packages/cakephp/tests/",
       "PsrDiscovery\\Tests\\": "packages/discovery/tests/",
       "PsrDiscovery\\Tools\\": "tools/src/",
       "PsrDiscovery\\Tools\\Tests\\": "tools/tests/"

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The PSR Discovery 2 monorepo (`github.com/psr-discovery/psr-discovery`). Like every repository of the suite, it names branches after the major they hold: the default branch is `2.x`, and a future major gets `3.x` beside it. After every check passes on a push to a `N.x` branch or a tag, CI splits each package into its read-only repository on the branch of the same name; `packages/discovery` goes to the `2.x` branch of `github.com/psr-discovery/discovery`, whose `1.x` branch still holds version 1. Version 1's other nine repositories live beside this one in the parent directory and are maintained there until 2027-12-31.
+The PSR Discovery 2 monorepo (`github.com/psr-discovery/psr-discovery`). Like every repository of the suite, it names branches after the major they hold: the default branch is `2.x`, and a future major gets `3.x` beside it. After every check passes on a push to a `N.x` branch or a tag, CI splits each package into its read-only repository on the branch of the same name; `packages/discovery` goes to the `2.x` branch of `github.com/psr-discovery/discovery`, whose `1.x` branch still holds version 1, and `packages/cakephp` to `github.com/psr-discovery/cakephp`. A new package needs its split repository, a deploy key whose private half is the secret named in the `split` job's matrix, and an entry there. Version 1's other nine repositories live beside this one in the parent directory and are maintained there until 2027-12-31.
 
 The layout and tooling follow the sister monorepo `psr-components`: one shared version, dual MIT and Apache-2.0 licence, `tools/bin/monorepo validate`, Pest 5, PHPStan max with strict rules, Psalm level 1, Rector and php-cs-fixer on PHP 8.5.
 
@@ -34,6 +34,12 @@ Run everything from the repository root with PHP 8.5 (`mise trust && mise instal
 - `Discover` is the static facade over one engine. The default engine reads `PSR_DISCOVERY_TESTING` from `$_SERVER`, `$_ENV` or `getenv()`.
 - Tests fake installed packages with `tests/Fixtures/Packages`, which calls `InstalledVersions::reload()` with extra package entries and restores the original data after each test.
 
+## Architecture of `packages/cakephp`
+
+- A CakePHP 5 plugin (`type: cakephp-plugin`), loaded with `bin/cake plugin load PsrDiscovery/CakePHP`. Cake looks the class up as `<Vendor>\<Name>\<Name>Plugin`, so it must stay `PsrDiscovery\CakePHP\CakePHPPlugin`; the class is found by autoloading, so `cakephp/plugin-installer` is not needed.
+- `bootstrap()` attaches `Host::of($app->getContainer(...))`. Cake builds its container lazily (`getContainer()` runs app and plugin `services()` and the `Application.buildContainer` event, whose result may replace it), so the first lookup builds it. Cake's container `has()` is trustworthy, so it is attached as it is; the plugin adds PSR-11 (the container itself), PSR-3 (`CakeLogger`, forwarding to `Log::write()`, while `Log::configured()` is non-empty) and PSR-16 (`Cache::pool('default')` while `Cache::enabled()` and `default` is configured), each deferring to what the container binds. All other hooks are disabled; there is no `$eventsEnabled` override because `BasePlugin` 5.0 lacks the property and `#[Override]` on it is a fatal error.
+- Tests boot a fixture `BaseApplication` whose `config/plugins.php` loads the plugin by name. Security advisories keep Composer from installing CakePHP releases before 5.2.17 into the root, so `tools/bridges/cakephp` (advisory blocking off) loads the plugin through `config/plugins.php` at 5.0.0 and at the newest release. The root conflicts with `league/container` <4.2.3, whose implicit nullable parameters raise PHP 8.5 deprecations. Psalm 7 treats Cake's unannotated `Log` methods as impure, more than psr/log's contract for `log()` allows, so `ImmutableDependency` is suppressed for `CakeLogger.php`.
+
 ## Provider rules carried over from version 1
 
 - PSR-11 and PSR-14 are never built, only hinted: a fresh container or a dispatcher without listeners is never what a library wants. The same holds for loggers: only test loggers are built (testing-only); `apix/log`, which writes nowhere until configured, is a hint.
@@ -45,7 +51,7 @@ Run everything from the repository root with PHP 8.5 (`mise trust && mise instal
 
 ## Rules every package follows
 
-- PHP `^8.5`; runtime `require` only `php`, `ext-*`, `psr/*`, sibling `psr-discovery/*`, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`.
+- PHP `^8.5`; runtime `require` only `php`, `ext-*`, `psr/*`, sibling `psr-discovery/*`, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`. A framework bridge package may also require its framework's packages, as `Validator::FRAMEWORKS` lists per package (`cakephp` may require `cakephp/*`).
 - One PSR-4 root per package under `PsrDiscovery\\`. Packages take their version from the branch (`2.x-dev`), so no manifest declares `extra.branch-alias`; siblings require each other as `^2.0`. The validator's `$major` holds the current major.
 - README sections in order: Installation, Quickstart, Core concepts, Testing, Errors, Next steps; the README names every public symbol outside `Internal`.
 - `declare(strict_types=1)`, `final` classes, `#[Override]` on implemented methods, native types everywhere public, `#[NoDiscard]` on `with` methods. No code comments; PHPDoc only for types native syntax cannot express.

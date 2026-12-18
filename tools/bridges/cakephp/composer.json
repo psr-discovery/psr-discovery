@@ -1,0 +1,46 @@
+{
+  "name": "psr-discovery/bridge-smoke-cakephp",
+  "description": "Loads the CakePHP plugin the way bin/cake plugin load does and checks what libraries discover.",
+  "license": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "require": {
+    "php": "^8.5",
+    "cakephp/cakephp": "^5.0",
+    "psr-discovery/cakephp": "*"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../../packages/discovery",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "psr-discovery/discovery": "2.x-dev"
+        }
+      }
+    },
+    {
+      "type": "path",
+      "url": "../../../packages/cakephp",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "psr-discovery/cakephp": "2.x-dev"
+        }
+      }
+    }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "allow-plugins": false,
+    "policy": {
+      "advisories": {
+        "block": false
+      }
+    },
+    "sort-packages": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "psr-discovery/cakephp",
+  "description": "The CakePHP plugin for PSR Discovery: libraries get the logger, cache and services of your CakePHP application.",
+  "license": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "type": "cakephp-plugin",
+  "keywords": [
+    "psr",
+    "discovery",
+    "cakephp",
+    "cakephp-plugin",
+    "psr-3",
+    "psr-11",
+    "psr-16"
+  ],
+  "homepage": "https://github.com/psr-discovery/cakephp",
+  "support": {
+    "issues": "https://github.com/psr-discovery/psr-discovery/issues",
+    "source": "https://github.com/psr-discovery/psr-discovery"
+  },
+  "require": {
+    "php": "^8.5",
+    "cakephp/cache": "^5.0",
+    "cakephp/core": "^5.0",
+    "cakephp/log": "^5.0",
+    "psr-discovery/discovery": "^2.0",
+    "psr/container": "^2.0",
+    "psr/log": "^3.0",
+    "psr/simple-cache": "^3.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "PsrDiscovery\\CakePHP\\": "src/"
+    }
+  }
+}

@@ -162,7 +162,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [symfony-flex, yii]
+        project: [cakephp, symfony-flex, yii]
         dependencies: [lowest, highest]
     defaults:
       run:
@@ -294,6 +294,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - package: cakephp
+            key: SPLIT_KEY_CAKEPHP
           - package: discovery
             key: SPLIT_KEY_DISCOVERY
     steps:

@@ -9,6 +9,7 @@ This is the monorepo of PSR Discovery 2. Each directory in `packages/` is publis
 | Package | Contents | Status |
 |---|---|---|
 | [`psr-discovery/discovery`](packages/discovery) | The engine, the `Discover` facade, the registry of supported implementations and the framework bridges | 2.0 in development |
+| [`psr-discovery/cakephp`](packages/cakephp) | The CakePHP 5 plugin: attaches the application's container, logger and cache | 2.0 in development |
 | `psr-discovery/composer-plugin` | Opt-in: compiles bindings and preferences at install time | planned |
 | `psr-discovery/http` | One PSR-18 client that also implements the six PSR-17 factories | planned |
 

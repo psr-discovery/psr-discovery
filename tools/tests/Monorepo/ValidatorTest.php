@@ -184,6 +184,19 @@ it('rejects a runtime dependency outside psr namespaces', function (): void {
         ->toBe(['widget: [dependencies] "guzzlehttp/guzzle" is not allowed; packages may require only php, ext-*, psr/*, psr-discovery/*, composer-runtime-api, composer-plugin-api and composer/semver.']);
 });
 
+it('lets a framework bridge require its framework', function (): void {
+    $root = monorepoFixture(widgetJson(fn(array $c): array => [...$c, 'require' => [...$c['require'], 'guzzlehttp/guzzle' => '^7']]));
+
+    expect(array_map(strval(...), new Validator($root, frameworks: ['widget' => '/^guzzlehttp\//'])->validate()))->toBe([]);
+});
+
+it('keeps a framework to the bridge it is allowed for', function (): void {
+    $root = monorepoFixture(widgetJson(fn(array $c): array => [...$c, 'require' => [...$c['require'], 'guzzlehttp/guzzle' => '^7']]));
+
+    expect(array_map(strval(...), new Validator($root, frameworks: ['gadget' => '/^guzzlehttp\//'])->validate()))
+        ->toBe(['widget: [dependencies] "guzzlehttp/guzzle" is not allowed; packages may require only php, ext-*, psr/*, psr-discovery/*, composer-runtime-api, composer-plugin-api and composer/semver.']);
+});
+
 it('accepts the Composer runtime dependencies', function (): void {
     $root = monorepoFixture(widgetJson(fn(array $c): array => [...$c, 'require' => [
         ...$c['require'],
