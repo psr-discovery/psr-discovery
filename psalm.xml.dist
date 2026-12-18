@@ -39,11 +39,6 @@
                 <directory name="tools" />
             </errorLevel>
         </TaintedSSRF>
-        <MoreSpecificImplementedParamType>
-            <errorLevel type="suppress">
-                <file name="packages/discovery/src/Discovery.php" />
-            </errorLevel>
-        </MoreSpecificImplementedParamType>
         <UndefinedClass>
             <errorLevel type="suppress">
                 <directory name="packages/discovery/src/Internal/Providers" />

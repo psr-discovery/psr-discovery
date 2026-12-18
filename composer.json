@@ -14,6 +14,7 @@
     "friendsofphp/php-cs-fixer": "^3.95",
     "guzzlehttp/guzzle": "^7.9",
     "nikic/php-parser": "^5.10",
+    "orchestra/testbench": "^10.0 || ^11.0",
     "pestphp/pest": "^5.4",
     "phpbench/phpbench": "^1.7.1",
     "phpstan/phpstan": "^2.4",
@@ -28,11 +29,13 @@
     "psr/log": "^3.0",
     "psr/simple-cache": "^3.0",
     "rector/rector": "^2.9",
+    "symfony/cache": "^6.4 || ^7.4 || ^8.0",
     "vimeo/psalm": "^7.43"
   },
   "conflict": {
     "amphp/dns": "<2.2",
-    "amphp/socket": "<2.3.1"
+    "amphp/socket": "<2.3.1",
+    "symfony/translation": "<6.4.3"
   },
   "repositories": [
     {

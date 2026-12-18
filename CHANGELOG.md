@@ -13,6 +13,8 @@ All notable changes to this project are documented in this file. The format is b
 - `NotDiscovered` and `InvalidBinding`, PSR-11 exceptions whose messages say what to install or fix.
 - Testing providers, used only once testing is switched on with `Discover::testing()` or `PSR_DISCOVERY_TESTING=1`.
 - Built-in providers for every PSR the suite covers, ported from the eight `*-implementations` packages: PSR-3, PSR-6, PSR-16, PSR-17, PSR-18 and PSR-20 are built, and the packages version 1 listed as needing configuration are kept as hints. They are compiled into one constant registry with version ranges parsed ahead of time, so a first lookup no longer parses a constraint. A builder that serves several interfaces, such as Guzzle's `HttpFactory`, builds one instance for all of them.
+- `Host`, a PSR-11 adapter for attaching an application's container: it looks the container up on every call, answers interfaces the container does not bind (`with()`) and claims an interface only while a condition holds (`withCondition()`).
+- A Laravel bridge, registered by package discovery, that attaches the application's container. It follows Octane's per-request application and does not ask Laravel for a PSR-6 pool or a PSR-7 request it cannot build.
 - `Outcome::NeedsConfiguration`: `explain()` and `NotDiscovered` name an installed package that only the application can configure, such as `tempest/http-client`.
 
 ### Changed
