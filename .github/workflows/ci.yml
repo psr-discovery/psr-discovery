@@ -1,3 +1,34 @@
+  bridge-smoke:
+    name: ${{ matrix.project }} smoke (${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [symfony-flex, yii]
+        dependencies: [lowest, highest]
+    defaults:
+      run:
+        working-directory: tools/bridges/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: Install
+        env:
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          if [ "$DEPENDENCIES" = lowest ]; then
+            composer update --prefer-lowest --prefer-stable --no-interaction --no-progress
+          else
+            composer update --no-interaction --no-progress
+          fi
+      - run: php probe.php
+
 name: CI
 
 on:
@@ -237,7 +268,7 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [tests, laravel, symfony, symfony-lts, coverage, static, benchmarks, matrix]
+    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, coverage, static, benchmarks, matrix]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed

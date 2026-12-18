@@ -41,7 +41,7 @@
         </TaintedSSRF>
         <DeprecatedInterface>
             <errorLevel type="suppress">
-                <file name="packages/discovery/src/Bridge/Symfony/DiscoveryBundle.php" />
+                <file name="packages/discovery/src/PsrDiscoveryBundle.php" />
             </errorLevel>
         </DeprecatedInterface>
         <UndefinedClass>

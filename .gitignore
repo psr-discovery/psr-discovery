@@ -2,6 +2,10 @@
 /composer.lock
 /tools/bridges/*/vendor/
 /tools/bridges/*/composer.lock
+/tools/bridges/*/config/.merge-plan.php
+/tools/bridges/symfony-flex/config/
+/tools/bridges/symfony-flex/symfony.lock
+/tools/bridges/symfony-flex/.env*
 /coverage/
 /build/
 .phpunit.result.cache
