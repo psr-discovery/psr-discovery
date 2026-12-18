@@ -30,12 +30,17 @@
     "psr/simple-cache": "^3.0",
     "rector/rector": "^2.9",
     "symfony/cache": "^6.4 || ^7.4 || ^8.0",
-    "vimeo/psalm": "^7.43"
+    "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.0",
+    "symfony/http-client": "^6.4 || ^7.4 || ^8.0",
+    "vimeo/psalm": "^7.43",
+    "symfony/clock": "^6.4 || ^7.4 || ^8.0"
   },
   "conflict": {
     "amphp/dns": "<2.2",
     "amphp/socket": "<2.3.1",
-    "symfony/translation": "<6.4.3"
+    "symfony/translation": "<6.4.3",
+    "symfony/event-dispatcher-contracts": "<3.5",
+    "symfony/polyfill-php83": "<1.30"
   },
   "repositories": [
     {

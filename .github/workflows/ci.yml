@@ -84,6 +84,78 @@ jobs:
           composer show | grep -E '^(laravel/framework|orchestra/testbench|pestphp/pest) '
       - run: vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation packages/discovery/tests/Bridge/LaravelTest.php packages/discovery/tests/HostTest.php
 
+  symfony:
+    name: Symfony ${{ matrix.symfony }} bridge (${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        symfony: ['7.4', '8']
+        dependencies: [lowest, highest]
+        include:
+          - symfony: '7.4'
+            pest: '^4.0'
+          - symfony: '8'
+            pest: '^5.4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: Install Symfony ${{ matrix.symfony }}
+        env:
+          SYMFONY: ${{ matrix.symfony }}
+          PEST: ${{ matrix.pest }}
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          composer remove --dev --no-update orchestra/testbench
+          packages=("pestphp/pest:$PEST")
+          for component in framework-bundle http-kernel dependency-injection event-dispatcher config http-client clock cache; do
+            packages+=("symfony/$component:$SYMFONY.*")
+          done
+          composer require --dev --no-update "${packages[@]}"
+          if [ "$DEPENDENCIES" = lowest ]; then
+            composer update --with-all-dependencies --prefer-lowest --prefer-stable --no-interaction --no-progress
+          else
+            composer update --with-all-dependencies --no-interaction --no-progress
+          fi
+          composer show | grep -E '^(symfony/framework-bundle|pestphp/pest) '
+      - run: vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation packages/discovery/tests/Bridge/SymfonyTest.php packages/discovery/tests/HostTest.php
+
+  symfony-lts:
+    name: Symfony 6.4 bridge (${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dependencies: [lowest, highest]
+    defaults:
+      run:
+        working-directory: tools/bridges/symfony-6.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: Install Symfony 6.4
+        env:
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          if [ "$DEPENDENCIES" = lowest ]; then
+            composer update --prefer-lowest --prefer-stable --no-interaction --no-progress
+          else
+            composer update --no-interaction --no-progress
+          fi
+      - run: php probe.php
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
@@ -165,7 +237,7 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [tests, laravel, coverage, static, benchmarks, matrix]
+    needs: [tests, laravel, symfony, symfony-lts, coverage, static, benchmarks, matrix]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed

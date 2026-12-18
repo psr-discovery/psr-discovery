@@ -39,6 +39,11 @@
                 <directory name="tools" />
             </errorLevel>
         </TaintedSSRF>
+        <DeprecatedInterface>
+            <errorLevel type="suppress">
+                <file name="packages/discovery/src/Bridge/Symfony/DiscoveryBundle.php" />
+            </errorLevel>
+        </DeprecatedInterface>
         <UndefinedClass>
             <errorLevel type="suppress">
                 <directory name="packages/discovery/src/Internal/Providers" />

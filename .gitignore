@@ -1,5 +1,7 @@
 /vendor/
 /composer.lock
+/tools/bridges/*/vendor/
+/tools/bridges/*/composer.lock
 /coverage/
 /build/
 .phpunit.result.cache
