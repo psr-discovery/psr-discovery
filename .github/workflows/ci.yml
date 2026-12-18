@@ -81,7 +81,7 @@ jobs:
           else
             composer update --with-all-dependencies --no-interaction --no-progress
           fi
-          composer show laravel/framework orchestra/testbench pestphp/pest
+          composer show | grep -E '^(laravel/framework|orchestra/testbench|pestphp/pest) '
       - run: vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation packages/discovery/tests/Bridge/LaravelTest.php packages/discovery/tests/HostTest.php
 
   coverage:
