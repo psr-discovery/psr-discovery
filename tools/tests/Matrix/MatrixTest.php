@@ -133,7 +133,6 @@ describe('runner', function (): void {
 
         expect($result->status)->toBe(Status::Passed)
             ->and($result->version)->toBe('1.0.3')
-            ->and($result->override)->toBeFalse()
             ->and($calls[0])->toBe('composer update --no-interaction --no-progress --prefer-stable --prefer-lowest')
             ->and($calls[1])->toStartWith('php /repo/tools/matrix/probe.php ' . $this->work . '/fixture-both-1-0-lowest/vendor/autoload.php ')
             ->and($manifest['require'])->toBe(['php' => '>=8.5', 'psr-discovery/discovery' => '2.x-dev', 'fixture/both' => '^1.0', 'psr/log' => '>=1.0', 'nyholm/psr7' => '^1.0'])
@@ -151,45 +150,24 @@ describe('runner', function (): void {
             ->and($manifest['require'])->not->toHaveKey('nyholm/psr7');
     });
 
-    it('retries without the PHP upper bound and reports a cell that only installs that way', function (): void {
+    it('reports a cell Composer cannot install on PHP 8.5 without ignoring its PHP requirement', function (): void {
         $calls = [];
         $runner = new Runner('/repo', $this->work, scripted($calls, [
-            ['--prefer-lowest', 2, 'requires php <8.4'],
-            ['probe.php', 0, '{"version":"1.0.0"}'],
-        ]), 'php', 'composer');
-        $result = $runner->run(cell());
-
-        expect($calls[1])->toBe('composer update --no-interaction --no-progress --prefer-stable --prefer-lowest --ignore-platform-req=php+')
-            ->and($result->status)->toBe(Status::Passed)
-            ->and($result->override)->toBeTrue();
-    });
-
-    it('reports a cell that resolves with no installable set', function (): void {
-        $calls = [];
-        $runner = new Runner('/repo', $this->work, scripted($calls, [
-            ['--prefer-lowest', 2, 'first'],
-            ['--prefer-lowest', 2, "Problem 1\n  - Root composer.json requires fixture/both ^1.0 -> satisfiable by fixture/both[1.0.0].\n  - fixture/both 1.0.0 requires psr/log ^1.0\n\nUse the option --with-all-dependencies"],
+            ['--prefer-lowest', 2, "Problem 1\n  - Root composer.json requires fixture/both ^1.0 -> satisfiable by fixture/both[1.0.0].\n  - fixture/both 1.0.0 requires php <8.4 -> your php version (8.5.1) does not satisfy that requirement.\n\nUse the option --with-all-dependencies"],
         ]), 'php', 'composer');
         $result = $runner->run(cell());
 
         expect($result->status)->toBe(Status::Unresolvable)
-            ->and($result->detail)->toBe('Root composer.json requires fixture/both ^1.0 -> satisfiable by fixture/both[1.0.0]. fixture/both 1.0.0 requires psr/log ^1.0')
-            ->and($calls)->toHaveCount(2);
+            ->and($result->detail)->toBe('Root composer.json requires fixture/both ^1.0 -> satisfiable by fixture/both[1.0.0]. fixture/both 1.0.0 requires php <8.4 -> your php version (8.5.1) does not satisfy that requirement.')
+            ->and($calls)->toBe(['composer update --no-interaction --no-progress --prefer-stable --prefer-lowest']);
     });
 
-    it('fails a cell whose builder fails, unless it only installs by ignoring the PHP bound', function (): void {
+    it('fails a cell whose builder fails', function (): void {
         $calls = [];
         $failed = new Runner('/repo', $this->work, scripted($calls, [['probe.php', 1, "noise\n{\"error\":\"Class Fixture\\\\Both not found\"}"]]), 'php', 'composer')->run(cell());
-        $unsupported = new Runner('/repo', $this->work . '-b', scripted($calls, [
-            ['--prefer-lowest', 2, 'requires php <8.4'],
-            ['probe.php', 1, 'Fatal error: Uncaught Error'],
-        ]), 'php', 'composer')->run(cell());
-        exec('rm -rf ' . escapeshellarg($this->work . '-b'));
 
         expect($failed->status)->toBe(Status::Failed)
-            ->and($failed->detail)->toBe('Class Fixture\\Both not found')
-            ->and($unsupported->status)->toBe(Status::Unsupported)
-            ->and($unsupported->detail)->toBe('Uncaught Error');
+            ->and($failed->detail)->toBe('Class Fixture\\Both not found');
     });
 });
 
@@ -224,7 +202,6 @@ describe('details', function (): void {
     it('falls back to the last line of output when Composer or PHP explain nothing more', function (): void {
         $calls = [];
         $unresolvable = new Runner('/repo', $this->work, scripted($calls, [
-            ['--prefer-lowest', 2, 'first'],
             ['--prefer-lowest', 1, "Loading repositories\nThe connection timed out\n\n"],
         ]), 'php', 'composer')->run(cell());
         $failed = new Runner('/repo', $this->work, scripted($calls, [['probe.php', 139, "Segmentation fault\n"]]), 'php', 'composer')->run(cell());
@@ -240,7 +217,6 @@ describe('report', function (): void {
             new Result(cell(), Status::Passed, '1.0.0'),
             new Result(cell(lowest: false), Status::Failed, '1.4.0', detail: 'Boom | bang'),
             new Result(cell(), Status::Unresolvable, detail: 'no set'),
-            new Result(cell(lowest: false), Status::Passed, '1.4.0', override: true),
         ];
         $report = new Report($results);
 
@@ -249,14 +225,13 @@ describe('report', function (): void {
             ->and($report->markdown())->toBe(<<<'MD'
                 ## Install matrix
 
-                2 passed, 1 failed, 1 unresolvable, 0 unsupported (1 only by ignoring the PHP upper bound).
+                1 passed, 1 failed, 1 unresolvable.
 
                 | Cell | Status | Installed | Detail |
                 | --- | --- | --- | --- |
                 | fixture/both ^1.0 highest | failed | 1.4.0 | Boom \| bang |
                 | fixture/both ^1.0 lowest | unresolvable |  | no set |
                 | fixture/both ^1.0 lowest | passed | 1.0.0 |  |
-                | fixture/both ^1.0 highest | passed | 1.4.0 | PHP upper bound ignored |
 
                 MD);
     });

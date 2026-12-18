@@ -10,7 +10,6 @@ final readonly class Result
         public Cell $cell,
         public Status $status,
         public ?string $version = null,
-        public bool $override = false,
         public string $detail = '',
     ) {}
 }

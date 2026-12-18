@@ -29,15 +29,10 @@ final readonly class Runner
 
         file_put_contents($directory . '/composer.json', json_encode($this->manifest($cell), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         $update = [$this->composer, 'update', '--no-interaction', '--no-progress', '--prefer-stable', ...($cell->lowest ? ['--prefer-lowest'] : [])];
-        [$code] = ($this->execute)($update, $directory);
-        $override = 0 !== $code;
+        [$code, $output] = ($this->execute)($update, $directory);
 
-        if ($override) {
-            [$code, $output] = ($this->execute)([...$update, '--ignore-platform-req=php+'], $directory);
-
-            if (0 !== $code) {
-                return new Result($cell, Status::Unresolvable, detail: self::problem($output));
-            }
+        if (0 !== $code) {
+            return new Result($cell, Status::Unresolvable, detail: self::problem($output));
         }
 
         $probe = [$this->php, "{$this->root}/tools/matrix/probe.php", "{$directory}/vendor/autoload.php", json_encode(['package' => $cell->package, 'builds' => $cell->builds], JSON_THROW_ON_ERROR)];
@@ -45,10 +40,10 @@ final readonly class Runner
         $report = self::report($output);
 
         if (0 === $code) {
-            return new Result($cell, Status::Passed, $report['version'] ?? null, $override);
+            return new Result($cell, Status::Passed, $report['version'] ?? null);
         }
 
-        return new Result($cell, $override ? Status::Unsupported : Status::Failed, override: $override, detail: $report['error'] ?? self::fatal($output));
+        return new Result($cell, Status::Failed, detail: $report['error'] ?? self::fatal($output));
     }
 
     /**

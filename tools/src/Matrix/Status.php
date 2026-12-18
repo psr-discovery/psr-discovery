@@ -8,6 +8,5 @@ enum Status: string
 {
     case Failed = 'failed';
     case Unresolvable = 'unresolvable';
-    case Unsupported = 'unsupported';
     case Passed = 'passed';
 }
