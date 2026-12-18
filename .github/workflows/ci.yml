@@ -3,14 +3,14 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['[0-9]+.x']
     tags: ['*']
 
 permissions:
   contents: read
 
 env:
-  COMPOSER_ROOT_VERSION: dev-main
+  COMPOSER_ROOT_VERSION: 2.x-dev
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -148,12 +148,13 @@ jobs:
           printf '%s\n' "$SPLIT_KEY" > ~/.ssh/split_key
           chmod 600 ~/.ssh/split_key
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
-      - name: Push 2.x
+      - name: Push the branch
         if: github.ref_type == 'branch'
         env:
           PACKAGE: ${{ matrix.package }}
+          BRANCH: ${{ github.ref_name }}
           GIT_SSH_COMMAND: ssh -i ~/.ssh/split_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
-        run: git push "git@github.com:psr-discovery/$PACKAGE.git" split:refs/heads/2.x
+        run: git push "git@github.com:psr-discovery/$PACKAGE.git" "split:refs/heads/$BRANCH"
       - name: Push tag
         if: github.ref_type == 'tag'
         env:

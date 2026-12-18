@@ -25,7 +25,10 @@ final readonly class Validator
 
     private const array OPTIONAL_SECTIONS = ['Testing' => 'src/Testing', 'Errors' => 'src/Exceptions'];
 
-    public function __construct(public string $root) {}
+    public function __construct(
+        public string $root,
+        public int $major = 2,
+    ) {}
 
     /**
      * @return list<Violation>
@@ -33,7 +36,6 @@ final readonly class Validator
     public function validate(): array
     {
         $rootManifest = self::decode($this->root . '/composer.json') ?? [];
-        $alias = self::branchAlias($rootManifest);
         $manifests = [];
 
         foreach ($this->packages() as $package) {
@@ -61,7 +63,7 @@ final readonly class Validator
 
             array_push(
                 $violations,
-                ...$this->checkPackage($package, $manifest, $rootManifest, $alias, array_keys($manifests), $namespaces),
+                ...$this->checkPackage($package, $manifest, $rootManifest, array_keys($manifests), $namespaces),
             );
         }
 
@@ -76,7 +78,7 @@ final readonly class Validator
      *
      * @return list<Violation>
      */
-    private function checkPackage(string $package, array $manifest, array $rootManifest, ?string $alias, array $packages, array $namespaces): array
+    private function checkPackage(string $package, array $manifest, array $rootManifest, array $packages, array $namespaces): array
     {
         $found = [];
         $add = static function (string $rule, string $message) use (&$found, $package): void {
@@ -119,17 +121,15 @@ final readonly class Validator
                 continue;
             }
 
-            $expected = self::siblingConstraint($alias);
+            $expected = "^{$this->major}.0";
 
             if ($expected !== $constraint) {
                 $add('sibling', "\"{$dependency}\" must be required as " . self::show($expected) . '; found ' . self::show($constraint) . '.');
             }
         }
 
-        $packageAlias = self::branchAlias($manifest);
-
-        if ($alias !== $packageAlias) {
-            $add('version', 'extra.branch-alias.dev-main must be ' . self::show($alias) . ' to match the root; found ' . self::show($packageAlias) . '.');
+        if (null !== (self::map($manifest['extra'] ?? null)['branch-alias'] ?? null)) {
+            $add('version', "Packages take their version from the {$this->major}.x branch; remove extra.branch-alias.");
         }
 
         $psr4 = self::psr4($manifest);
@@ -312,29 +312,12 @@ final readonly class Validator
 
     /**
      * @param array<array-key, mixed> $manifest
-     */
-    private static function branchAlias(array $manifest): ?string
-    {
-        return self::string(self::map(self::map($manifest['extra'] ?? null)['branch-alias'] ?? null)['dev-main'] ?? null);
-    }
-
-    /**
-     * @param array<array-key, mixed> $manifest
      *
      * @return array<array-key, string|null>
      */
     private static function psr4(array $manifest): array
     {
         return array_map(self::string(...), self::map(self::map($manifest['autoload'] ?? null)['psr-4'] ?? null));
-    }
-
-    private static function siblingConstraint(?string $alias): ?string
-    {
-        if (null === $alias || 1 !== preg_match('/^(\d+\.\d+)\.x-dev$/', $alias, $matches)) {
-            return null;
-        }
-
-        return '^' . $matches[1];
     }
 
     private static function identical(string $path, string $reference): bool

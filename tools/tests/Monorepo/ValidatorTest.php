@@ -116,7 +116,7 @@ it('accepts a valid monorepo', function (): void {
 it('accepts a valid monorepo with a sibling dependency', function (): void {
     $root = monorepoFixture(fn(string $root) => addGadget($root, fn(array $c): array => [
         ...$c,
-        'require' => [...$c['require'], 'psr-discovery/widget' => '^0.1'],
+        'require' => [...$c['require'], 'psr-discovery/widget' => '^2.0'],
     ]));
 
     expect(violations($root))->toBe([]);
@@ -207,26 +207,23 @@ it('rejects a sibling constraint outside the lockstep version', function (): voi
         'require' => [...$c['require'], 'psr-discovery/widget' => '^1.0'],
     ]));
 
-    expect(violations($root))->toBe(['gadget: [sibling] "psr-discovery/widget" must be required as "^0.1"; found "^1.0".']);
+    expect(violations($root))->toBe(['gadget: [sibling] "psr-discovery/widget" must be required as "^2.0"; found "^1.0".']);
 });
 
-it('rejects a branch alias that differs from the root', function (): void {
-    $root = monorepoFixture(widgetJson(fn(array $c): array => [...$c, 'extra' => ['branch-alias' => ['dev-main' => '0.2.x-dev']]]));
+it('checks sibling constraints against the major it is given', function (): void {
+    $root = monorepoFixture(fn(string $root) => addGadget($root, fn(array $c): array => [
+        ...$c,
+        'require' => [...$c['require'], 'psr-discovery/widget' => '^2.0'],
+    ]));
 
-    expect(violations($root))->toBe(['widget: [version] extra.branch-alias.dev-main must be "0.1.x-dev" to match the root; found "0.2.x-dev".']);
+    expect(array_map(strval(...), new Validator($root, major: 3)->validate()))
+        ->toBe(['gadget: [sibling] "psr-discovery/widget" must be required as "^3.0"; found "^2.0".']);
 });
 
-it('cannot check sibling constraints without a root branch alias', function (): void {
-    $root = monorepoFixture(function (string $root): void {
-        addGadget($root, fn(array $c): array => [...$c, 'require' => [...$c['require'], 'psr-discovery/widget' => '^0.1']]);
-        mutateJson($root . '/composer.json', fn(array $c): array => [...$c, 'extra' => []]);
-    });
+it('rejects a branch alias, since packages take their version from the branch', function (): void {
+    $root = monorepoFixture(widgetJson(fn(array $c): array => [...$c, 'extra' => ['branch-alias' => ['dev-main' => '2.0.x-dev']]]));
 
-    expect(violations($root))->toBe([
-        'gadget: [sibling] "psr-discovery/widget" must be required as null; found "^0.1".',
-        'gadget: [version] extra.branch-alias.dev-main must be null to match the root; found "0.1.x-dev".',
-        'widget: [version] extra.branch-alias.dev-main must be null to match the root; found "0.1.x-dev".',
-    ]);
+    expect(violations($root))->toBe(['widget: [version] Packages take their version from the 2.x branch; remove extra.branch-alias.']);
 });
 
 it('rejects more than one PSR-4 root', function (): void {

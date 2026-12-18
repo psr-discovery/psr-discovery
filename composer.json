@@ -30,6 +30,10 @@
     "rector/rector": "^2.9",
     "vimeo/psalm": "^7.43"
   },
+  "conflict": {
+    "amphp/dns": "<2.2",
+    "amphp/socket": "<2.3.1"
+  },
   "repositories": [
     {
       "type": "path",
@@ -56,11 +60,6 @@
     },
     "sort-packages": true
   },
-  "extra": {
-    "branch-alias": {
-      "dev-main": "2.0.x-dev"
-    }
-  },
   "scripts": {
     "bench": "@php vendor/bin/phpbench run --report=aggregate",
     "bench:v1": [
@@ -85,9 +84,5 @@
     "monorepo:validate": "@php tools/bin/monorepo validate",
     "test": "@php vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation",
     "test:coverage": "@php vendor/bin/pest --coverage --min=100 --fail-on-risky --fail-on-warning --fail-on-deprecation"
-  },
-  "conflict": {
-    "amphp/dns": "<2.2",
-    "amphp/socket": "<2.3.1"
   }
 }

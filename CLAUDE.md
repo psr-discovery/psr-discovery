@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The PSR Discovery 2 monorepo (`github.com/psr-discovery/psr-discovery`, branch `main`). Each directory in `packages/` is one Composer package. After every check passes on a push to `main` or a tag, CI splits each package into its read-only repository; `packages/discovery` goes to the `2.x` branch of `github.com/psr-discovery/discovery`, whose `1.x` branch still holds version 1. Version 1's other nine repositories live beside this one in the parent directory and are maintained there until 2027-12-31.
+The PSR Discovery 2 monorepo (`github.com/psr-discovery/psr-discovery`). Like every repository of the suite, it names branches after the major they hold: the default branch is `2.x`, and a future major gets `3.x` beside it. After every check passes on a push to a `N.x` branch or a tag, CI splits each package into its read-only repository on the branch of the same name; `packages/discovery` goes to the `2.x` branch of `github.com/psr-discovery/discovery`, whose `1.x` branch still holds version 1. Version 1's other nine repositories live beside this one in the parent directory and are maintained there until 2027-12-31.
 
 The layout and tooling follow the sister monorepo `psr-components`: one shared version, dual MIT and Apache-2.0 licence, `tools/bin/monorepo validate`, Pest 5, PHPStan max with strict rules, Psalm level 1, Rector and php-cs-fixer on PHP 8.5.
 
@@ -32,7 +32,7 @@ Run everything from the repository root with PHP 8.5 (`mise trust && mise instal
 ## Rules every package follows
 
 - PHP `^8.5`; runtime `require` only `php`, `ext-*`, `psr/*`, sibling `psr-discovery/*`, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`.
-- One PSR-4 root per package under `PsrDiscovery\\`; lockstep `extra.branch-alias.dev-main` (`2.0.x-dev`).
+- One PSR-4 root per package under `PsrDiscovery\\`. Packages take their version from the branch (`2.x-dev`), so no manifest declares `extra.branch-alias`; siblings require each other as `^2.0`. The validator's `$major` holds the current major.
 - README sections in order: Installation, Quickstart, Core concepts, Testing, Errors, Next steps; the README names every public symbol outside `Internal`.
 - `declare(strict_types=1)`, `final` classes, `#[Override]` on implemented methods, native types everywhere public, `#[NoDiscard]` on `with` methods. No code comments; PHPDoc only for types native syntax cannot express.
-- Default branch `main`; tags without a `v` prefix; all packages release together.
+- Branches are named after their major (`2.x`); tags have no `v` prefix; all packages release together. CI sets `COMPOSER_ROOT_VERSION=2.x-dev`.
