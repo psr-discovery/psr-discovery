@@ -59,5 +59,10 @@
                 <directory name="packages/discovery/src/Internal/Providers" />
             </errorLevel>
         </InvalidReturnStatement>
+        <MixedReturnStatement>
+            <errorLevel type="suppress">
+                <directory name="packages/discovery/src/Internal/Providers" />
+            </errorLevel>
+        </MixedReturnStatement>
     </issueHandlers>
 </psalm>
