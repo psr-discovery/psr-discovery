@@ -12,6 +12,7 @@ return [
     'expect' => [
         'cache' => 'Symfony\Component\Cache\Adapter\FilesystemAdapter from the container',
         'clock' => 'Symfony\Component\Clock\Clock from the container',
+        'container' => 'Container*\IntegrationKernelProdContainer from the container',
         'eventDispatcher' => 'Symfony\Component\EventDispatcher\EventDispatcher from the container',
         'httpClient' => 'Symfony\Component\HttpClient\Psr18Client from the container',
         'httpFactories' => 'Nyholm\Psr7\Factory\Psr17Factory from nyholm/psr7',

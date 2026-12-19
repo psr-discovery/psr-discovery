@@ -33,7 +33,7 @@ final readonly class Result
         foreach ($record ? [] : $cell->expect as $method => $expected) {
             $found = $discovered[$method] ?? null;
 
-            if ($expected !== $found) {
+            if (!self::matches($expected, $found)) {
                 $failures[] = sprintf('%s: expected %s, found %s', $method, $expected ?? 'nothing', $found ?? 'nothing');
             }
         }
@@ -74,6 +74,15 @@ final readonly class Result
         }
 
         return $entries;
+    }
+
+    private static function matches(?string $expected, ?string $found): bool
+    {
+        if (null === $expected || null === $found || !str_contains($expected, '*')) {
+            return $expected === $found;
+        }
+
+        return 1 === preg_match('/^' . str_replace('\\*', '.*', preg_quote($expected, '/')) . '$/D', $found);
     }
 
     private static function passed(mixed $value): ?bool

@@ -44,6 +44,10 @@ foreach ([LoggerInterface::class => 'logger', CacheItemPoolInterface::class => '
     }
 }
 
+if (Discover::container() !== $kernel->getContainer()) {
+    $failures[] = 'The PSR-11 container is not the container of the kernel.';
+}
+
 if (Discover::explain(ClientInterface::class)->source !== Source::Provider) {
     $failures[] = 'The PSR-18 client was taken from Symfony, which has no PSR-17 factories for it.';
 }

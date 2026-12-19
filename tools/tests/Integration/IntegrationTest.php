@@ -349,6 +349,20 @@ describe('runner', function (): void {
             ]);
     });
 
+    it('reads a * in an expectation as any characters, for a class whose name is generated', function (): void {
+        $calls = [];
+        $cell = integrationCell(['expect' => ['container' => 'Container*\\Fixture.Kernel*Container from the container']]);
+        $run = fn(?string $container): Result => new Runner('/repo', $this->work, integrationExecute($calls, report: ['discovered' => ['container' => $container]]), $this->packages, 'php', 'composer', '8.5')->run($cell);
+
+        expect($run('ContainerZWShtgf\\Fixture.KernelProdContainer from the container')->status)->toBe(Status::Passed)
+            ->and($run('Container\\Fixture.KernelContainer from the container')->status)->toBe(Status::Passed)
+            ->and($run('ContainerZWShtgf\\Fixture.KernelProdContainer from fixture/di')->failures)->toBe(['container: expected Container*\\Fixture.Kernel*Container from the container, found ContainerZWShtgf\\Fixture.KernelProdContainer from fixture/di'])
+            ->and($run('ContainerZWShtgf\\FixtureXKernelProdContainer from the container')->status)->toBe(Status::Failed)
+            ->and($run('AContainerZWShtgf\\Fixture.KernelProdContainer from the container')->status)->toBe(Status::Failed)
+            ->and($run("ContainerZWShtgf\\Fixture.KernelProdContainer from the container\n")->status)->toBe(Status::Failed)
+            ->and($run(null)->failures)->toBe(['container: expected Container*\\Fixture.Kernel*Container from the container, found nothing']);
+    });
+
     it('compares nothing with the expectations while recording', function (): void {
         $calls = [];
         $report = ['checks' => [['name' => 'the app runs', 'passed' => false, 'detail' => 'RuntimeException: boom']], 'discovered' => ['clock' => 'Fixture\\Clock from fixture/clock']];
