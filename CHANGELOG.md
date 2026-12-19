@@ -33,6 +33,7 @@ All notable changes to this project are documented in this file. The format is b
 - `Discover::container()` and `Discover::eventDispatcher()` come only from a binding or the host container. A new, empty container or a dispatcher with no listeners is never built; the packages version 1 built (`symfony/dependency-injection`, `php-di/php-di`, `symfony/event-dispatcher`, `league/event` and others) are named as needing configuration.
 - `cache/array-adapter`, `cache/apcu-adapter` and `cache/void-adapter` build one pool for PSR-6 and PSR-16.
 - `symfony/http-client` is discovered from 5.4.2 and 6.0.2. Earlier releases build a client whose destructor ends PHP 8.5 with a fatal error.
+- `voku/httpful` is discovered up to version 4.
 - The core requires `psr/container` `^1.1 || ^2.0`. Version 1.0 of the interfaces is no longer supported: the engine is a PSR-11 container that declares parameter types, which 1.0 does not allow.
 - `get()` and the shortcuts throw when nothing is found; `find()` returns `null`. Built instances are shared by default; `make()` builds a new one.
 
