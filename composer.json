@@ -22,6 +22,7 @@
     "phpstan/phpstan-strict-rules": "^2",
     "psr-discovery/cakephp": "@dev",
     "psr-discovery/discovery": "@dev",
+    "psr-discovery/http": "@dev",
     "psr/cache": "^3.0",
     "psr/clock": "^1.0",
     "psr/event-dispatcher": "^1.0",
@@ -69,6 +70,7 @@
     "psr-4": {
       "PsrDiscovery\\Benchmarks\\": "benchmarks/v2/",
       "PsrDiscovery\\CakePHP\\Tests\\": "packages/cakephp/tests/",
+      "PsrDiscovery\\Http\\Tests\\": "packages/http/tests/",
       "PsrDiscovery\\Tests\\": "packages/discovery/tests/",
       "PsrDiscovery\\Tools\\": "tools/src/",
       "PsrDiscovery\\Tools\\Tests\\": "tools/tests/"
