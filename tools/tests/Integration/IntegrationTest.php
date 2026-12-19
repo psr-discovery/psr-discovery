@@ -98,6 +98,23 @@ describe('scenarios', function (): void {
         exec('rm -rf ' . escapeshellarg($this->directory));
     });
 
+    it('names the framework of a scenario: the first package each of its versions requires', function (): void {
+        integrationFiles($this->directory, [
+            'scenarios/bare.php' => integrationScenario(['require' => ['fixture/psr7' => '^1.0']]),
+            'scenarios/framework.php' => integrationScenario([
+                'require' => ['fixture/psr7' => '^1.0'],
+                'versions' => [
+                    '1' => ['require' => ['fixture/framework' => '^1.0']],
+                    '2' => ['require' => ['fixture/framework' => '^2.0', 'fixture/psr7' => '^2.0']],
+                    'other' => ['require' => ['fixture/other' => '*']],
+                    'plain' => [],
+                ],
+            ]),
+        ]);
+
+        expect(Scenarios::frameworks($this->directory))->toBe(['framework' => ['fixture/framework' => ['^1.0', '^2.0'], 'fixture/other' => ['*']]]);
+    });
+
     it('makes one cell for a scenario and one for each of its versions', function (): void {
         integrationFiles($this->directory, [
             'apps/boot.php' => '<?php return static fn() => null;',

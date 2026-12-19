@@ -114,6 +114,7 @@
     ],
     "monorepo:validate": "@php tools/bin/monorepo validate",
     "registry": "@php tools/bin/registry",
+    "releases": "@php tools/bin/outdated",
     "test": "@php vendor/bin/pest --fail-on-risky --fail-on-warning --fail-on-deprecation",
     "test:coverage": "@php vendor/bin/pest --coverage --min=100 --fail-on-risky --fail-on-warning --fail-on-deprecation"
   }

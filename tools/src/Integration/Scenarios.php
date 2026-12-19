@@ -9,16 +9,36 @@ final class Scenarios
     private const array KEYS = ['app', 'bootstrap', 'composer', 'description', 'expect', 'extra', 'php', 'plugins', 'replace', 'require', 'skip', 'testing'];
 
     /**
+     * @return array<string, array<string, list<string>>>
+     */
+    public static function frameworks(string $directory): array
+    {
+        $frameworks = [];
+
+        foreach (self::files($directory) as $name => $scenario) {
+            $versions = self::versions($name, $scenario);
+
+            foreach (array_keys($versions) as $version) {
+                $require = self::strings(self::map("{$name}-{$version}", 'require', $versions[$version]['require'] ?? [], false));
+                $package = array_key_first($require);
+
+                if (null !== $package) {
+                    $frameworks[$name][$package][] = $require[$package];
+                }
+            }
+        }
+
+        return $frameworks;
+    }
+
+    /**
      * @return list<Cell>
      */
     public static function load(string $directory): array
     {
-        $files = glob("{$directory}/scenarios/*.php");
         $cells = [];
 
-        foreach (false === $files ? [] : $files as $file) {
-            $name = basename($file, '.php');
-            $scenario = self::collection((static fn(string $file): mixed => require $file)($file), "{$name}: the file must return an array.");
+        foreach (self::files($directory) as $name => $scenario) {
             $versions = self::versions($name, $scenario);
             unset($scenario['versions']);
 
@@ -102,6 +122,22 @@ final class Scenarios
     private static function collection(mixed $value, string $message): array
     {
         return is_array($value) ? $value : throw new InvalidScenario($message);
+    }
+
+    /**
+     * @return array<string, array<array-key, mixed>>
+     */
+    private static function files(string $directory): array
+    {
+        $files = glob("{$directory}/scenarios/*.php");
+        $scenarios = [];
+
+        foreach (false === $files ? [] : $files as $file) {
+            $name = basename($file, '.php');
+            $scenarios[$name] = self::collection((static fn(string $file): mixed => require $file)($file), "{$name}: the file must return an array.");
+        }
+
+        return $scenarios;
     }
 
     /**

@@ -1,0 +1,30 @@
+name: Outdated
+
+on:
+  schedule:
+    - cron: '47 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: 2.x-dev
+
+jobs:
+  outdated:
+    name: Outdated
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: composer update --no-interaction --no-progress
+      - name: Compare the ranges with the newest releases on Packagist
+        run: php tools/bin/outdated --report="$GITHUB_STEP_SUMMARY"

@@ -36,6 +36,12 @@ Run some cells with `composer integrate -- --only=laravel,symfony-8` and list th
 
 Pull requests run every cell on PHP 8.5 in four shards. A weekly workflow runs them on PHP 8.5 and 8.6, which is where a new release of a framework shows up.
 
+## Following releases
+
+`composer releases` asks Packagist for the newest stable release of every package the registry builds or names as a hint, of the framework of every integration scenario (the first package each of its versions requires) and of every package a manifest in `packages/` requires. It reports a release that no range or cell allows, a package Packagist no longer has and a package marked as abandoned, and exits with 1 when it reports something. `composer releases -- --list` prints the ranges it follows and asks nothing.
+
+A weekly workflow runs it, so a new major of a framework or of an implementation shows up as a failed run. Widen the range once `composer matrix` passes for the new term, add a version to the scenario, or remove a package that was abandoned. A range that is narrow on purpose is named in `Outdated::ACCEPTED` as `'<owner>: <package>'`, with the owner as the report prints it, and an abandoned package that stays in `Outdated::ABANDONED`. An entry in either list that is no longer needed is reported too.
+
 ## Rules the validator enforces
 
 `composer monorepo:validate` fails when a package breaks the packaging rules: its name, the dual licence and identical licence files, the PHP 8.5 floor, runtime dependencies limited to `php`, `ext-*`, `psr/*`, sibling packages, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`, one PSR-4 namespace under `PsrDiscovery\\`, no `extra.branch-alias` (packages take their version from the `N.x` branch), sibling constraints on the current major, and registration in the root `composer.json` and `phpunit.xml.dist`. It also checks that each package README has the sections Installation, Quickstart, Core concepts, Testing, Errors and Next steps, in that order, and names every public class, method, constant and property outside `Internal` namespaces.

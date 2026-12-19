@@ -365,10 +365,36 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: php tools/bin/integrate --shard="$SHARD/4" --report="$GITHUB_STEP_SUMMARY"
 
+  schedules:
+    name: Scheduled workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Require the scheduled workflows to be enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          states="$(gh api "repos/$REPOSITORY/actions/workflows" --paginate --jq '.workflows[] | select(.path == ".github/workflows/matrix.yml" or .path == ".github/workflows/integration.yml" or .path == ".github/workflows/outdated.yml") | .path + " " + .state' || true)"
+
+          if [ -z "$states" ]; then
+            echo "::warning::The state of the scheduled workflows could not be read."
+            exit 0
+          fi
+
+          echo "$states"
+
+          if grep -qv ' active$' <<<"$states"; then
+            echo "::error::A scheduled workflow is disabled. Enable it with: gh workflow enable <file> -R $REPOSITORY"
+            exit 1
+          fi
+
   required:
     name: Required
     if: always()
-    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, drupal, drupal-smoke, coverage, static, benchmarks, matrix, integration]
+    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, drupal, drupal-smoke, coverage, static, benchmarks, matrix, integration, schedules]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed

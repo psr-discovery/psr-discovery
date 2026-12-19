@@ -1,0 +1,78 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace PsrDiscovery\Tools\Outdated;
+
+use PsrDiscovery\Internal\Registry;
+use PsrDiscovery\Tools\Integration\InvalidScenario;
+use PsrDiscovery\Tools\Integration\Scenarios;
+use PsrDiscovery\Tools\Integration\Suite;
+use RuntimeException;
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+$root = dirname(__DIR__, 2);
+$options = getopt('', ['report:', 'list']);
+
+try {
+    $ranges = [
+        ...Ranges::registry([Registry::BUILDS, Registry::HINTS], Suite::interfaces()),
+        ...Ranges::scenarios(Scenarios::frameworks("{$root}/integration")),
+        ...Ranges::manifests(glob("{$root}/packages/*/composer.json") ?: []),
+    ];
+} catch (InvalidScenario $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+
+    exit(2);
+}
+
+if (isset($options['list'])) {
+    foreach ($ranges as $range) {
+        echo sprintf('%-28s %-44s %s', $range->owner, $range->package, implode(', ', $range->constraints)), PHP_EOL;
+    }
+
+    exit(0);
+}
+
+$context = stream_context_create(['http' => ['header' => "User-Agent: psr-discovery-outdated\r\n", 'timeout' => 30, 'ignore_errors' => true]]);
+$packagist = new Packagist(static function (string $package) use ($context): ?string {
+    $status = 'no response';
+
+    for ($attempt = 1; $attempt <= 3; ++$attempt) {
+        http_clear_last_response_headers();
+        $body = @file_get_contents("https://repo.packagist.org/p2/{$package}.json", false, $context);
+        $status = http_get_last_response_headers()[0] ?? 'no response';
+
+        if (false !== $body && str_contains($status, ' 200')) {
+            return $body;
+        }
+
+        if (str_contains($status, ' 404')) {
+            return null;
+        }
+
+        if ($attempt < 3) {
+            sleep($attempt);
+        }
+    }
+
+    throw new RuntimeException("Packagist did not answer for {$package}: {$status}.");
+});
+
+try {
+    $report = Outdated::check($ranges, $packagist, Outdated::ACCEPTED, Outdated::ABANDONED);
+} catch (RuntimeException $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+
+    exit(2);
+}
+
+echo $report->markdown();
+
+if (is_string($options['report'] ?? null)) {
+    file_put_contents($options['report'], $report->markdown(), FILE_APPEND);
+}
+
+exit($report->failed() ? 1 : 0);
