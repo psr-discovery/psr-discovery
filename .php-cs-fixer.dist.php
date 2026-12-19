@@ -6,7 +6,7 @@ use PhpCsFixer\Config;
 use PhpCsFixer\Finder;
 
 $finder = Finder::create()
-    ->in([__DIR__ . '/packages', __DIR__ . '/tools', __DIR__ . '/benchmarks'])
+    ->in([__DIR__ . '/packages', __DIR__ . '/tools', __DIR__ . '/benchmarks', __DIR__ . '/integration'])
     ->exclude(['v1/vendor', 'bridges/cakephp/vendor', 'bridges/drupal/vendor', 'bridges/drupal/web', 'bridges/symfony-6.4/vendor', 'bridges/symfony-flex/vendor', 'bridges/symfony-flex/config', 'bridges/yii/vendor'])
     ->append([__FILE__, __DIR__ . '/rector.php']);
 

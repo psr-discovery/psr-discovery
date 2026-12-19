@@ -26,6 +26,16 @@ The monorepo cannot install every implementation at once, so PHPStan and Psalm d
 
 Run the cells of one builder with `composer matrix -- --only='PsrDiscovery\Internal\Providers\Psr18::guzzle'`, list cells with `--list`, and check what a branch changed with `--changed=2.x`. Pull requests run the cells of the builders they add or change, and a nightly workflow runs every cell in ten shards.
 
+## Integration tests
+
+`composer integrate` installs the packages of this repository into small applications and checks what they discover there. Each file in `integration/scenarios` describes one application: the packages it requires, a bootstrap from `integration/apps` when the framework has to be booted, and what every `Discover` method is expected to return, written as `'<class> from <package>'` or `'<class> from the container'`. A method that is left out is expected to find nothing. A scenario with `versions` makes one cell for each of them, such as `laravel-12` and `laravel-13`.
+
+A cell fails when Composer cannot install it, when a method returns something other than the scenario expects, when a discovered object does not work (the HTTP client sends a request to a local server, a cache stores a value, a factory builds its message, the logger takes a record), or when code in `packages/` raises a deprecation or a warning.
+
+Run some cells with `composer integrate -- --only=laravel,symfony-8` and list them with `--list`. `--work=build/integration` keeps the installed projects, to look inside one. When a change is meant to alter what an application gets, run the cell with `--record`, which prints the new expectations, and copy them into the scenario in the same pull request.
+
+Pull requests run every cell on PHP 8.5 in four shards. A weekly workflow runs them on PHP 8.5 and 8.6, which is where a new release of a framework shows up.
+
 ## Rules the validator enforces
 
 `composer monorepo:validate` fails when a package breaks the packaging rules: its name, the dual licence and identical licence files, the PHP 8.5 floor, runtime dependencies limited to `php`, `ext-*`, `psr/*`, sibling packages, `composer-runtime-api`, `composer-plugin-api` and `composer/semver`, one PSR-4 namespace under `PsrDiscovery\\`, no `extra.branch-alias` (packages take their version from the `N.x` branch), sibling constraints on the current major, and registration in the root `composer.json` and `phpunit.xml.dist`. It also checks that each package README has the sections Installation, Quickstart, Core concepts, Testing, Errors and Next steps, in that order, and names every public class, method, constant and property outside `Internal` namespaces.

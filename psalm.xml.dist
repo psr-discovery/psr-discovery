@@ -50,6 +50,11 @@
                 <file name="packages/cakephp/src/CakeLogger.php" />
             </errorLevel>
         </ImmutableDependency>
+        <UnresolvableInclude>
+            <errorLevel type="suppress">
+                <file name="tools/src/Integration/Scenarios.php" />
+            </errorLevel>
+        </UnresolvableInclude>
         <UndefinedClass>
             <errorLevel type="suppress">
                 <directory name="packages/discovery/src/Internal/Providers" />

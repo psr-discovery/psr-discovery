@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+use Composer\InstalledVersions;
+use PsrDiscovery\Discover;
+use PsrDiscovery\Exceptions\NotDiscovered;
+use PsrDiscovery\Integration\Runtime\Checks;
+use PsrDiscovery\Integration\Runtime\EchoServer;
+use PsrDiscovery\Integration\Runtime\Exercises;
+use PsrDiscovery\Source;
+
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+ini_set('display_errors', 'stderr');
+
+[, $autoload, $inputFile, $outputFile] = $argv;
+
+require $autoload;
+
+require __DIR__ . '/Checks.php';
+
+require __DIR__ . '/EchoServer.php';
+
+require __DIR__ . '/Exercises.php';
+
+$input = json_decode((string) file_get_contents($inputFile), true, flags: JSON_THROW_ON_ERROR);
+$packages = realpath($input['packages']) . DIRECTORY_SEPARATOR;
+$checks = new Checks();
+$server = new EchoServer(__DIR__ . '/echo.php');
+$context = ['project' => $input['project'], 'url' => $server->url];
+$deprecations = [];
+$warnings = [];
+$discovered = [];
+$instances = [];
+$versions = [];
+$previous = null;
+$application = null;
+
+register_shutdown_function($server->stop(...));
+
+$handler = static function (int $level, string $message, string $file = '', int $line = 0) use ($packages, &$deprecations, &$warnings, &$previous): bool {
+    $deprecation = 0 !== ($level & (E_DEPRECATED | E_USER_DEPRECATED));
+
+    if (str_starts_with($file, $packages)) {
+        $entry = substr($file, strlen($packages)) . ":{$line}: {$message}";
+
+        if ($deprecation) {
+            $deprecations[$entry] = true;
+        } elseif (0 !== (error_reporting() & $level)) {
+            $warnings[$entry] = true;
+        }
+    }
+
+    if ($deprecation) {
+        return true;
+    }
+
+    return null !== $previous && false !== $previous($level, $message, $file, $line);
+};
+
+set_error_handler($handler);
+
+foreach (InstalledVersions::getInstalledPackages() as $package) {
+    if (str_starts_with($package, 'psr-discovery/') && $package !== InstalledVersions::getRootPackage()['name']) {
+        $path = realpath((string) InstalledVersions::getInstallPath($package));
+        $checks->that("{$package} is installed from this repository", is_string($path) && str_starts_with($path . DIRECTORY_SEPARATOR, $packages), 'it is installed from ' . var_export($path, true));
+    }
+}
+
+if (null !== $input['bootstrap']) {
+    fwrite(STDERR, "Running the bootstrap.\n");
+    $checks->attempt('the bootstrap runs', static function () use ($input, $context, &$application): bool {
+        $application = (require $input['bootstrap'])($context);
+
+        return true;
+    });
+    $installed = set_error_handler($handler);
+    $previous = $installed === $handler ? null : $installed;
+}
+
+foreach ($input['interfaces'] as $method => $interface) {
+    fwrite(STDERR, "Discovering {$method}.\n");
+
+    try {
+        $explanation = Discover::explain($interface);
+        $instance = Discover::find($interface);
+    } catch (Throwable $throwable) {
+        $discovered[$method] = '(threw ' . $throwable::class . ')';
+        $checks->that("{$method} is discovered without an exception", false, $throwable::class . ': ' . $throwable->getMessage());
+
+        continue;
+    }
+
+    $discovered[$method] = $explanation->found ? $explanation->class . ' from ' . match ($explanation->source) {
+        Source::Binding => 'a binding',
+        Source::Container => 'the container',
+        default => $explanation->package,
+    } : null;
+
+    $checks->attempt("Discover::{$method}() returns what explain() names", static function () use ($method, $explanation): bool|string {
+        try {
+            $found = Discover::{$method}()::class;
+        } catch (NotDiscovered) {
+            $found = null;
+        }
+
+        return $found === $explanation->class ? true : 'it returned ' . ($found ?? 'nothing');
+    });
+
+    if (null !== $instance) {
+        $instances[$method] = $instance;
+    }
+}
+
+foreach ($instances as $method => $instance) {
+    if (isset($input['skip'][$method])) {
+        $checks->skip("{$method} is exercised", $input['skip'][$method]);
+
+        continue;
+    }
+
+    fwrite(STDERR, "Exercising {$method}.\n");
+    Exercises::run($checks, $method, $instance, $instances, $server->url);
+}
+
+if (null !== $input['app']) {
+    fwrite(STDERR, "Running the app.\n");
+    $checks->attempt('the app runs', static function () use ($input, $checks, $context, $instances): bool {
+        (require $input['app'])($checks, $context + ['instances' => $instances]);
+
+        return true;
+    });
+}
+
+$checks->that('the packages raise no deprecation', [] === $deprecations, implode("\n", array_keys($deprecations)));
+$checks->that('the packages raise no warning', [] === $warnings, implode("\n", array_keys($warnings)));
+
+foreach ($input['require'] as $package) {
+    if (InstalledVersions::isInstalled($package)) {
+        $versions[$package] = (string) InstalledVersions::getPrettyVersion($package);
+    }
+}
+
+$server->stop();
+
+file_put_contents($outputFile, json_encode([
+    'checks' => $checks->all(),
+    'discovered' => $discovered,
+    'versions' => $versions,
+], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));

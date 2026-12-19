@@ -1,0 +1,93 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace PsrDiscovery\Tools\Integration;
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+$root = dirname(__DIR__, 2);
+$options = getopt('', ['only:', 'shard:', 'report:', 'work:', 'list', 'record', 'keep']);
+
+try {
+    $cells = Scenarios::load("{$root}/integration");
+
+    if (is_string($options['only'] ?? null)) {
+        $cells = Scenarios::only($cells, explode(',', $options['only']));
+    }
+
+    if (is_string($options['shard'] ?? null)) {
+        [$index, $count] = array_map(intval(...), explode('/', $options['shard'], 2)) + [1, 1];
+        $cells = Scenarios::shard($cells, $index, $count);
+    }
+} catch (InvalidScenario $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+
+    exit(2);
+}
+
+if (isset($options['list'])) {
+    foreach ($cells as $cell) {
+        $requires = implode(', ', array_map(static fn(string $package, string $constraint): string => "{$package} {$constraint}", array_keys($cell->require), $cell->require));
+        echo sprintf('%-24s PHP %-11s %s', $cell->id, null === $cell->maximumPhp ? "{$cell->minimumPhp}+" : ($cell->minimumPhp === $cell->maximumPhp ? $cell->minimumPhp : "{$cell->minimumPhp} to {$cell->maximumPhp}"), $requires), PHP_EOL;
+    }
+
+    exit(0);
+}
+
+if ([] === $cells) {
+    echo 'No scenarios to run.', PHP_EOL;
+
+    exit(0);
+}
+
+$packages = [];
+
+foreach (glob("{$root}/packages/*/composer.json") ?: [] as $manifest) {
+    $packages[] = (string) json_decode((string) file_get_contents($manifest), true, flags: JSON_THROW_ON_ERROR)['name'];
+}
+
+$php = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+$record = isset($options['record']);
+$keep = isset($options['keep']) || is_string($options['work'] ?? null);
+$work = is_string($options['work'] ?? null) ? $options['work'] : sys_get_temp_dir() . '/psr-discovery-integration-' . getmypid();
+$path = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');
+$execute = static fn(array $command, string $directory, array $environment): array => Process::run($command, $directory, ['PATH' => $path, ...$environment]);
+$runner = new Runner($root, $work, $execute, $packages, version: $php, record: $record);
+$results = [];
+
+foreach ($cells as $position => $cell) {
+    $started = microtime(true);
+    $result = $runner->run($cell);
+    $results[] = $result;
+    fwrite(STDERR, sprintf('[%d/%d] %s: %s in %ds%s', $position + 1, count($cells), $cell->id, $result->status->value, (int) round(microtime(true) - $started), PHP_EOL));
+
+    foreach ($result->failures as $failure) {
+        fwrite(STDERR, '      ' . str_replace("\n", "\n      ", $failure) . PHP_EOL);
+    }
+
+    if ($record && Status::Skipped !== $result->status) {
+        echo Report::recorded($result), PHP_EOL;
+    }
+
+    if (!$keep) {
+        exec('rm -rf ' . escapeshellarg("{$work}/{$cell->id}"));
+    }
+}
+
+if (!$keep && is_dir($work)) {
+    rmdir($work);
+}
+
+$report = new Report($results, $php);
+
+if (!$record) {
+    echo $report->markdown();
+}
+
+if (is_string($options['report'] ?? null)) {
+    file_put_contents($options['report'], $report->markdown(), FILE_APPEND);
+}
+
+exit($report->failed() ? 1 : 0);

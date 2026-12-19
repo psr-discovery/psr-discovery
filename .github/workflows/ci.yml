@@ -331,10 +331,33 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: php tools/bin/matrix --changed="$BASE" --report="$GITHUB_STEP_SUMMARY"
 
+  integration:
+    name: Integration (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: composer update --no-interaction --no-progress
+      - name: Install the packages into applications and check what they discover
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: php tools/bin/integrate --shard="$SHARD/4" --report="$GITHUB_STEP_SUMMARY"
+
   required:
     name: Required
     if: always()
-    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, drupal, drupal-smoke, coverage, static, benchmarks, matrix]
+    needs: [tests, laravel, symfony, symfony-lts, bridge-smoke, drupal, drupal-smoke, coverage, static, benchmarks, matrix, integration]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed

@@ -94,6 +94,10 @@
       "@lint",
       "@test"
     ],
+    "integrate": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php tools/bin/integrate"
+    ],
     "lint": [
       "@php vendor/bin/phpstan analyse --no-progress",
       "@php vendor/bin/psalm --no-progress",
