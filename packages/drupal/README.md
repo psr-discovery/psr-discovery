@@ -38,6 +38,17 @@ Drupal registers its HTTP client and its event dispatcher under their PSR interf
 
 A service the site registers for one of these two interfaces takes precedence. Everything else, such as PSR-17 factories, comes from discovery's built-in providers.
 
+### Explaining what the site gets
+
+```bash
+drush psr-discovery:explain
+drush psr-discovery:explain logger -v
+```
+
+The command prints one line for each shortcut of `Discover`: the class your site gets and where it comes from, or why nothing is discovered and what to install. It is the report [`vendor/bin/psr-discovery explain`](https://github.com/psr-discovery/discovery#explaining-a-result) prints, from inside the booted site. A name narrows it to one shortcut or interface, `-v` adds what was tried and `--json` prints the lines as data. With a name, the exit code is 1 when nothing is discovered for it.
+
+Drush 13.7.3 and later finds `ExplainCommand` in the package by itself. Drupal 11.4 and later has a console of its own, `vendor/bin/dr`, which takes its commands from the container: `bootstrap.php` calls `Bootstrap::commands()`, which names a service provider for the command in `$GLOBALS['conf']['container_service_providers']`, where Drupal looks for the service providers of a site. A site that was installed before the package has a container without the command, so rebuild it once with `drush cr` or `dr cr`, and then run `dr psr-discovery:explain`.
+
 ### Before Drupal has a container
 
 Composer loads `bootstrap.php` in every process that loads the autoloader, including ones that never start Drupal. Until Drupal has a container, the package answers for nothing, and discovery uses its providers.

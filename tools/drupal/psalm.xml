@@ -11,4 +11,16 @@
         <directory name="../../packages/drupal/src" />
         <file name="../../packages/drupal/bootstrap.php" />
     </projectFiles>
+    <issueHandlers>
+        <UndefinedAttributeClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Drush\Attributes\Bootstrap" />
+            </errorLevel>
+        </UndefinedAttributeClass>
+        <UndefinedClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Drush\Boot\DrupalBootLevels" />
+            </errorLevel>
+        </UndefinedClass>
+    </issueHandlers>
 </psalm>

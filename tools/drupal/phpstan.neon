@@ -6,3 +6,10 @@ parameters:
   paths:
     - ../../packages/drupal/src
     - ../../packages/drupal/bootstrap.php
+  ignoreErrors:
+    -
+      identifiers:
+        - attribute.notFound
+        - class.notFound
+      message: '#Drush\\(Attributes\\Bootstrap|Boot\\DrupalBootLevels)#'
+      path: ../../packages/drupal/src/Drush/Commands/ExplainCommand.php

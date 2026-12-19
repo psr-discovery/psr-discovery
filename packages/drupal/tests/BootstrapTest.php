@@ -10,6 +10,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use PsrDiscovery\Discover;
 use PsrDiscovery\Drupal\Bootstrap;
+use PsrDiscovery\Drupal\Internal\ConsoleServiceProvider;
 use PsrDiscovery\Source;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
@@ -36,10 +37,18 @@ it('is a file Composer loads with the autoloader', function (): void {
     $channel = new LoggerChannel('system');
     drupalContainer(['logger.channel.default' => $channel]);
 
+    $configuration = $GLOBALS['conf'] ?? null;
+    $GLOBALS['conf'] = null;
+
     require dirname(__DIR__) . '/' . $manifest['autoload']['files'][0];
 
+    $providers = $GLOBALS['conf']['container_service_providers'] ?? null;
+    $GLOBALS['conf'] = $configuration;
+
     expect($manifest['autoload']['files'])->toBe(['bootstrap.php'])
-        ->and(Discover::logger())->toBe($channel);
+        ->and(Discover::logger())->toBe($channel)
+        ->and($providers)->toBe([ConsoleServiceProvider::class => ConsoleServiceProvider::class])
+        ->and($configuration['container_service_providers'][ConsoleServiceProvider::class] ?? null)->toBe(ConsoleServiceProvider::class);
 });
 
 it('gives the default logger channel as the PSR-3 logger', function (): void {
