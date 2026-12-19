@@ -6,6 +6,7 @@ use PsrDiscovery\PsrDiscoveryBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Kernel;
 
 final class IntegrationKernel extends Kernel
@@ -42,6 +43,7 @@ final class IntegrationKernel extends Kernel
 }
 
 return static function (array $context): Kernel {
+    new Filesystem()->remove("{$context['project']}/var/cache");
     $kernel = new IntegrationKernel($context['project']);
     $kernel->boot();
 

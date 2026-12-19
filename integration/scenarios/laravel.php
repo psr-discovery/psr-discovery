@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'description' => 'A booted Laravel application. Package discovery registers the bridge, which attaches the application container.',
     'bootstrap' => 'apps/laravel.php',
+    'app' => 'apps/explain.php',
     'expect' => [
         'clock' => 'Carbon\FactoryImmutable from nesbot/carbon',
         'container' => 'Illuminate\Foundation\Application from the container',

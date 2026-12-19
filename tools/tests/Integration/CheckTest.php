@@ -77,6 +77,7 @@ it('names where each interface comes from, uses what it found and reports the in
         ->and($checks['httpClient sends a request'])->toBe([true, ''])
         ->and($checks['httpStreamFactory creates streams'])->toBe([true, ''])
         ->and($checks['httpUploadedFileFactory creates an uploaded file'])->toBe([true, ''])
+        ->and($checks['vendor/bin/psr-discovery explains what the packages provide'])->toBe([true, ''])
         ->and($checks['httpUriFactory is exercised'])->toBe([null, 'Left alone on purpose.'])
         ->and($checks)->not->toHaveKey('httpUriFactory creates a URI')
         ->and($checks['the packages raise no deprecation'])->toBe([true, ''])
@@ -133,6 +134,14 @@ it('fails what does not work, and a shortcut that returns something else than ex
         ->and($checks['clock tells the time'])->toBe([false, 'now() returned 2001-02-03T04:05:06+00:00'])
         ->and($checks['logger writes a record'])->toBe([false, 'RuntimeException: The log is full.'])
         ->and($checks['Discover::clock() returns what explain() names'])->toBe([true, '']);
+});
+
+it('fails a binary that has no line for a shortcut, and hands the application to the app', function (): void {
+    [, $unknown] = integrationCheck(['interfaces' => ['logger' => 'Psr\\Log\\Missing']]);
+    [, $booted] = integrationCheck(['bootstrap' => integrationFixture('booted.php'), 'app' => integrationFixture('application.php')]);
+
+    expect(integrationChecks($unknown)['vendor/bin/psr-discovery explains what the packages provide'])->toBe([false, 'it has no line for logger'])
+        ->and(integrationChecks($booted)['the app is given what the bootstrap returned'])->toBe([true, '']);
 });
 
 it('fails the bootstrap or the app that throws, and goes on', function (): void {

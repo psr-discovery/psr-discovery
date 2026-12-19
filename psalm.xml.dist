@@ -11,6 +11,7 @@
     <projectFiles>
         <directory name="packages" />
         <directory name="tools/src" />
+        <file name="packages/discovery/bin/psr-discovery" />
         <file name="tools/bin/monorepo" />
         <file name="tools/bin/registry" />
         <ignoreFiles allowMissingFiles="true">
@@ -50,8 +51,14 @@
                 <file name="packages/cakephp/src/CakeLogger.php" />
             </errorLevel>
         </ImmutableDependency>
+        <TaintedCallable>
+            <errorLevel type="suppress">
+                <file name="packages/discovery/src/Internal/Report.php" />
+            </errorLevel>
+        </TaintedCallable>
         <UnresolvableInclude>
             <errorLevel type="suppress">
+                <file name="packages/discovery/bin/psr-discovery" />
                 <file name="tools/src/Integration/Scenarios.php" />
             </errorLevel>
         </UnresolvableInclude>

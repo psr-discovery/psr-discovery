@@ -23,6 +23,7 @@ All notable changes to this project are documented in this file. The format is b
 - `Discover::detach()` and `Discovery::withoutContainer()`, which detach the host container, or only the given one while it is still attached.
 - A Laravel bridge, registered by package discovery, that attaches the application's container. It follows Octane's per-request application and does not ask Laravel for a PSR-6 pool or a PSR-7 request it cannot build.
 - `Outcome::NeedsConfiguration`: `explain()` and `NotDiscovered` name an installed package that only the application can configure, such as `tempest/http-client`.
+- `vendor/bin/psr-discovery explain`, `php artisan psr-discovery:explain` in Laravel and `bin/console psr-discovery:explain` in Symfony: one line for each shortcut of `Discover`, with the class it returns and where that comes from, or why an installed package did not answer and what to install. A name narrows it to one shortcut or interface and makes the exit code 1 when nothing is discovered for it, `-v` adds what was tried and `--json` prints data.
 
 ### Changed
 

@@ -5,6 +5,7 @@ parameters:
   level: max
   paths:
     - packages
+    - packages/discovery/bin/psr-discovery
     - tools/src
     - tools/bin/monorepo
     - tools/bin/registry

@@ -31,6 +31,7 @@ $context = ['project' => $input['project'], 'url' => $server->url];
 $deprecations = [];
 $warnings = [];
 $discovered = [];
+$classes = [];
 $instances = [];
 $versions = [];
 $previous = null;
@@ -91,6 +92,7 @@ foreach ($input['interfaces'] as $method => $interface) {
         continue;
     }
 
+    $classes[$method] = $explanation->class;
     $discovered[$method] = $explanation->found ? $explanation->class . ' from ' . match ($explanation->source) {
         Source::Binding => 'a binding',
         Source::Container => 'the container',
@@ -117,6 +119,30 @@ foreach ($input['interfaces'] as $method => $interface) {
     }
 }
 
+$checks->attempt('vendor/bin/psr-discovery explains what the packages provide', static function () use ($autoload, $input, $classes): bool|string {
+    $process = proc_open([PHP_BINARY, dirname($autoload) . '/bin/psr-discovery', 'explain', '--json'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $output = [stream_get_contents($pipes[1]), stream_get_contents($pipes[2])];
+    $code = proc_close($process);
+
+    if (0 !== $code) {
+        return "it exited with {$code}: " . trim(implode("\n", $output));
+    }
+
+    $rows = array_column(json_decode((string) $output[0], true, flags: JSON_THROW_ON_ERROR), null, 'shortcut');
+
+    foreach ($input['interfaces'] as $method => $interface) {
+        if (($rows[$method]['interface'] ?? null) !== $interface) {
+            return "it has no line for {$method}";
+        }
+
+        if (null === $input['bootstrap'] && array_key_exists($method, $classes) && $rows[$method]['class'] !== $classes[$method]) {
+            return "it names " . ($rows[$method]['class'] ?? 'nothing') . " for {$method}, and Discover returns " . ($classes[$method] ?? 'nothing');
+        }
+    }
+
+    return true;
+});
+
 foreach ($instances as $method => $instance) {
     if (isset($input['skip'][$method])) {
         $checks->skip("{$method} is exercised", $input['skip'][$method]);
@@ -130,8 +156,8 @@ foreach ($instances as $method => $instance) {
 
 if (null !== $input['app']) {
     fwrite(STDERR, "Running the app.\n");
-    $checks->attempt('the app runs', static function () use ($input, $checks, $context, $instances): bool {
-        (require $input['app'])($checks, $context + ['instances' => $instances]);
+    $checks->attempt('the app runs', static function () use ($input, $checks, $context, $application, $instances): bool {
+        (require $input['app'])($checks, $context + ['application' => $application, 'instances' => $instances]);
 
         return true;
     });

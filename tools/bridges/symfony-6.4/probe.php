@@ -8,8 +8,10 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 use PsrDiscovery\Discover;
+use PsrDiscovery\Internal\ExplainCommand;
 use PsrDiscovery\Source;
 use PsrDiscovery\Tests\Fixtures\SymfonyKernel;
+use Symfony\Component\Console\Command\Command;
 
 $source = realpath(__DIR__ . '/../../../packages/discovery/src');
 $failures = [];
@@ -42,6 +44,10 @@ foreach ([LoggerInterface::class => 'logger', CacheItemPoolInterface::class => '
     if (Discover::get($interface) !== $services->get($id) || Discover::explain($interface)->source !== Source::Container) {
         $failures[] = "{$interface} did not come from the {$id} service.";
     }
+}
+
+if (class_exists(Command::class) || $services->has(ExplainCommand::class)) {
+    $failures[] = 'This project is meant to boot the bundle without symfony/console, and without its command.';
 }
 
 if (Discover::container() !== $kernel->getContainer()) {
