@@ -188,12 +188,20 @@ jobs:
       - run: php probe.php
 
   drupal:
-    name: Drupal bridge (${{ matrix.dependencies }})
+    name: Drupal ${{ matrix.drupal }} bridge (${{ matrix.dependencies }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        drupal: ['11', '12']
         dependencies: [lowest, highest]
+        include:
+          - drupal: '11'
+            symfony: '7.4.*'
+            guzzle: '^7.9'
+          - drupal: '12'
+            symfony: '^8.2'
+            guzzle: '^8.0.1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -203,16 +211,19 @@ jobs:
           php-version: '8.5'
           coverage: pcov
           tools: composer:v2
-      - name: Install Drupal 11
+      - name: Install Drupal ${{ matrix.drupal }}
         env:
+          DRUPAL: ${{ matrix.drupal }}
+          SYMFONY: ${{ matrix.symfony }}
+          GUZZLE: ${{ matrix.guzzle }}
           DEPENDENCIES: ${{ matrix.dependencies }}
         run: |
           composer config --no-plugins allow-plugins.drupal/core-composer-scaffold false
           composer config --no-plugins allow-plugins.symfony/runtime false
           composer remove --dev --no-update orchestra/testbench
-          packages=("pestphp/pest:^4.0" "drupal/core:^11.0" "psr-discovery/drupal:@dev")
+          packages=("pestphp/pest:^4.0" "drupal/core:^$DRUPAL.0" "psr-discovery/drupal:@dev" "guzzlehttp/guzzle:$GUZZLE")
           for component in framework-bundle http-kernel dependency-injection event-dispatcher config http-client clock cache; do
-            packages+=("symfony/$component:7.4.*")
+            packages+=("symfony/$component:$SYMFONY")
           done
           composer require --dev --no-update "${packages[@]}"
           if [ "$DEPENDENCIES" = lowest ]; then

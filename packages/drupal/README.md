@@ -10,7 +10,7 @@
 composer require psr-discovery/drupal
 ```
 
-It needs PHP 8.5 and Drupal 10.6 or 11. There is no module to enable: Composer loads the package's `bootstrap.php` with the autoloader, and Composer installs `psr-discovery/discovery` with it.
+It needs PHP 8.5 and Drupal 10.6, 11 or 12. There is no module to enable: Composer loads the package's `bootstrap.php` with the autoloader, and Composer installs `psr-discovery/discovery` with it.
 
 ## Quickstart
 
