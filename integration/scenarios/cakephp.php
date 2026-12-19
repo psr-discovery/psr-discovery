@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'description' => 'A CakePHP application that loads the plugin through config/plugins.php, with a log and a cache configured.',
+    'description' => 'A CakePHP application that loads the plugin through config/plugins.php, with a log and a cache configured, and runs its console command.',
     'bootstrap' => 'apps/cakephp.php',
+    'app' => 'apps/explain.php',
     'expect' => [
         'clock' => 'Cake\Chronos\ClockFactory from cakephp/chronos',
         'container' => 'Cake\Core\Container from the container',

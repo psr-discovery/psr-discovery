@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PsrDiscovery\CakePHP;
 
 use Cake\Cache\Cache;
+use Cake\Console\CommandCollection;
 use Cake\Core\BasePlugin;
 use Cake\Core\Container;
 use Cake\Core\ContainerApplicationInterface;
@@ -15,14 +16,12 @@ use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
+use PsrDiscovery\CakePHP\Command\ExplainCommand;
 use PsrDiscovery\Discover;
 use PsrDiscovery\Host;
 
 final class CakePHPPlugin extends BasePlugin
 {
-    #[Override]
-    protected bool $consoleEnabled = false;
-
     #[Override]
     protected bool $middlewareEnabled = false;
 
@@ -31,6 +30,15 @@ final class CakePHPPlugin extends BasePlugin
 
     #[Override]
     protected bool $routesEnabled = false;
+
+    #[Override]
+    public function console(CommandCollection $commands): CommandCollection
+    {
+        $commands->add(ExplainCommand::defaultName(), ExplainCommand::class);
+
+        return $commands;
+    }
+
     #[Override]
     public function bootstrap(PluginApplicationInterface $app): void
     {

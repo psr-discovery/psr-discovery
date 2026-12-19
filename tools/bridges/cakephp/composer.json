@@ -1,6 +1,6 @@
 {
   "name": "psr-discovery/bridge-smoke-cakephp",
-  "description": "Loads the CakePHP plugin the way bin/cake plugin load does and checks what libraries discover.",
+  "description": "Loads the CakePHP plugin the way bin/cake plugin load does, checks what libraries discover and runs its console command.",
   "license": [
     "MIT",
     "Apache-2.0"

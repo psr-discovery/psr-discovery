@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use Cake\Console\CommandRunner;
+use Cake\Console\ConsoleIo;
+use Cake\Console\ConsoleOutput;
+use Cake\Http\BaseApplication as Cake;
+use Cake\Routing\Router;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application as Laravel;
 use PsrDiscovery\Integration\Runtime\Checks;
@@ -21,6 +26,18 @@ return static function (Checks $checks, array $context): void {
             $kernel = $application->make(Kernel::class);
 
             return [$kernel->call('psr-discovery:explain', $input), $kernel->output()];
+        }
+
+        if ($application instanceof Cake) {
+            Router::reload();
+            $printed = tmpfile();
+            $code = new CommandRunner(new $application($context['project'] . '/config'), 'cake')->run(
+                ['cake', 'psr-discovery', 'explain', ...array_map(static fn(string $key): string => true === $input[$key] ? $key : $input[$key], array_keys($input))],
+                new ConsoleIo(new ConsoleOutput($printed), new ConsoleOutput(tmpfile())),
+            );
+            rewind($printed);
+
+            return [$code, (string) stream_get_contents($printed)];
         }
 
         if ($application instanceof Yii) {

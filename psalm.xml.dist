@@ -51,9 +51,14 @@
                 <file name="packages/cakephp/src/CakeLogger.php" />
             </errorLevel>
         </ImmutableDependency>
+        <PropertyNotSetInConstructor>
+            <errorLevel type="suppress">
+                <file name="packages/cakephp/src/Command/ExplainCommand.php" />
+            </errorLevel>
+        </PropertyNotSetInConstructor>
         <TaintedCallable>
             <errorLevel type="suppress">
-                <file name="packages/discovery/src/Internal/Report.php" />
+                <file name="packages/discovery/src/Report.php" />
             </errorLevel>
         </TaintedCallable>
         <TaintedInclude>

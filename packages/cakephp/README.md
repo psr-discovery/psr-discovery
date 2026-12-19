@@ -39,9 +39,20 @@ CakePHP's container has an entry for a PSR interface only when the application o
 
 A service the application registers for one of these interfaces takes precedence. Everything else comes from discovery's built-in providers, which build an HTTP client from `cakephp/http` and a clock from `cakephp/chronos`.
 
+### Explaining what the application gets
+
+```bash
+bin/cake psr-discovery explain
+bin/cake psr-discovery explain logger -v
+```
+
+The command prints one line for each shortcut of `Discover`: the class your application gets and where it comes from, or why nothing is discovered and what to install. It is the report [`vendor/bin/psr-discovery explain`](https://github.com/psr-discovery/discovery#explaining-a-result) prints, from inside the booted application. A name narrows it to one shortcut or interface, `-v` adds what was tried and `--json` prints the lines as data.
+
+`CakePHPPlugin::console()` adds `ExplainCommand` under the name `ExplainCommand::defaultName()` returns, and `ExplainCommand::getDescription()` is the line `bin/cake` lists it with. `ExplainCommand::execute()` returns 1 when a name was given and nothing is discovered for it, and 2 for a name that is not a shortcut, an interface or a class.
+
 ### Plugin hooks
 
-Only the bootstrap hook is enabled. The plugin adds no routes, middleware, commands, services or event listeners.
+Only the bootstrap and console hooks are enabled. The plugin adds no routes, middleware, services or event listeners.
 
 ## Next steps
 

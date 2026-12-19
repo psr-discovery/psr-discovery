@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use Cake\Cache\Cache;
 use Cake\Cache\Engine\ArrayEngine;
+use Cake\Console\CommandCollection;
+use Cake\Console\CommandRunner;
+use Cake\Console\ConsoleIo;
+use Cake\Console\ConsoleOutput;
 use Cake\Core\Configure;
 use Cake\Http\BaseApplication;
 use Cake\Http\MiddlewareQueue;
 use Cake\Log\Engine\ArrayLog;
 use Cake\Log\Log;
+use Cake\Routing\Router;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 use PsrDiscovery\CakePHP\CakeLogger;
@@ -39,13 +44,19 @@ require __DIR__ . '/vendor/autoload.php';
 Log::setConfig('default', ['className' => ArrayLog::class]);
 Cache::setConfig('default', ['className' => ArrayEngine::class]);
 
-$app = new class (__DIR__ . '/config') extends BaseApplication {
+$application = static fn(): BaseApplication => new class (__DIR__ . '/config') extends BaseApplication {
+    public function console(CommandCollection $commands): CommandCollection
+    {
+        return $commands;
+    }
+
     public function middleware(MiddlewareQueue $middlewareQueue): MiddlewareQueue
     {
         return $middlewareQueue;
     }
 };
 
+$app = $application();
 $app->bootstrap();
 $app->pluginBootstrap();
 
@@ -65,6 +76,24 @@ if (Discover::simpleCache() !== Cache::pool('default') || Discover::explain(Cach
 
 if (Discover::container() !== $app->getContainer()) {
     $failures[] = 'The PSR-11 container is not the application container.';
+}
+
+Router::reload();
+$printed = tmpfile();
+$code = new CommandRunner($application(), 'cake')->run(['cake', 'psr-discovery', 'explain', 'logger', '--json'], new ConsoleIo(new ConsoleOutput($printed), new ConsoleOutput(tmpfile())));
+rewind($printed);
+$rows = json_decode((string) stream_get_contents($printed), true);
+
+if (0 !== $code || CakeLogger::class !== ($rows[0]['class'] ?? null) || 'the container' !== ($rows[0]['origin'] ?? null)) {
+    $failures[] = "bin/cake psr-discovery explain did not explain the logger of the application: it exited with {$code} and printed " . json_encode($rows) . '.';
+}
+
+$listed = tmpfile();
+new CommandRunner($application(), 'cake')->run(['cake', '--help'], new ConsoleIo(new ConsoleOutput($listed), new ConsoleOutput(tmpfile())));
+rewind($listed);
+
+if (!str_contains((string) stream_get_contents($listed), 'psr-discovery explain')) {
+    $failures[] = 'bin/cake does not list psr-discovery explain.';
 }
 
 echo 'CakePHP ', Configure::version(), ": {$foreign} deprecations raised outside discovery.", PHP_EOL;
