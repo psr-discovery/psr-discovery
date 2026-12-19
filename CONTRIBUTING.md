@@ -18,7 +18,7 @@ composer check
 
 ## Adding or changing a provider
 
-Built-in providers live in `packages/discovery/src/Internal/Providers`, one class per PSR. Each builder is a public static method with a `#[Builds]` attribute naming the interfaces it builds, the package and its version range, and `testing: true` for fakes and mocks. Its native return type must be exactly those interfaces (an intersection when there are several), and it may take the `Discovery` engine to resolve what it needs. Declaration order is priority. A package that is recognised but only the application can configure gets a `#[Hint]` on the class.
+Built-in providers live in `packages/discovery/src/Internal/Providers`, one class per PSR. Each builder is a public static method with a `#[Builds]` attribute naming the interfaces it builds, the package and its version range, and `testing: true` for fakes and mocks. Its native return type must be exactly those interfaces (an intersection when there are several), and it may take the `Discovery` engine to resolve what it needs. Declaration order is priority. A package that is recognised but only the application can configure gets a `#[Hint]` on the class. Name the component, not the framework that replaces it: `symfony/clock` is found in an application that requires `symfony/symfony`, because Composer reports a replaced package as installed.
 
 After any change, run `composer registry`. It checks every builder and writes `packages/discovery/src/Internal/Registry.php`, the constant registry the engine reads; the tests fail while that file is out of date. Version ranges must be numeric (`^1.0 || ^2.0`), not branches, so they can be compiled into bounds.
 
