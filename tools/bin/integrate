@@ -52,6 +52,11 @@ $php = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
 $record = isset($options['record']);
 $keep = isset($options['keep']) || is_string($options['work'] ?? null);
 $work = is_string($options['work'] ?? null) ? $options['work'] : sys_get_temp_dir() . '/psr-discovery-integration-' . getmypid();
+
+if (!str_starts_with($work, DIRECTORY_SEPARATOR)) {
+    $work = getcwd() . DIRECTORY_SEPARATOR . $work;
+}
+
 $path = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');
 $execute = static fn(array $command, string $directory, array $environment): array => Process::run($command, $directory, ['PATH' => $path, ...$environment]);
 $runner = new Runner($root, $work, $execute, $packages, version: $php, record: $record);
