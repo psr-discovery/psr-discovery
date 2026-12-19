@@ -33,6 +33,7 @@ All notable changes to this project are documented in this file. The format is b
 - `Discover::container()` and `Discover::eventDispatcher()` come only from a binding or the host container. A new, empty container or a dispatcher with no listeners is never built; the packages version 1 built (`symfony/dependency-injection`, `php-di/php-di`, `symfony/event-dispatcher`, `league/event` and others) are named as needing configuration.
 - `cache/array-adapter`, `cache/apcu-adapter` and `cache/void-adapter` build one pool for PSR-6 and PSR-16.
 - `symfony/http-client` is discovered from 5.4.2 and 6.0.2. Earlier releases build a client whose destructor ends PHP 8.5 with a fatal error.
+- The core requires `psr/container` `^1.1 || ^2.0`. Version 1.0 of the interfaces is no longer supported: the engine is a PSR-11 container that declares parameter types, which 1.0 does not allow.
 - `get()` and the shortcuts throw when nothing is found; `find()` returns `null`. Built instances are shared by default; `make()` builds a new one.
 
 ### Removed
@@ -40,5 +41,5 @@ All notable changes to this project are documented in this file. The format is b
 - The eight `*-implementations` packages and `psr-discovery/all`, whose registries move into `psr-discovery/discovery`.
 - `art4/requests-psr18-adapter` as a PSR-17 stream factory. Its `createStreamFromFile()` and `createStreamFromResource()` throw, and version 1 wrapped it in a stream implementation of its own; it is still discovered as a client and a request factory.
 - Releases that do not allow PHP 8.5, which version 2 requires: `cakephp/http` 4, `joomla/http` 3, `laminas/laminas-diactoros` 2, `lcobucci/clock` 2 and `symfony/http-client` 4 and 5.3. `orisai/clock` and `metasyntactical/inmemory-logger` have no such release and are no longer discovered.
-- TYPO3 11, which requires `psr/container` 1 and so cannot be installed next to this package.
+- TYPO3 11, which reached end of life in October 2024.
 - `singleton` parameters, the plural `Discover` methods and the per-registry `use()`, `prefer()`, `add()` and `set()`.
