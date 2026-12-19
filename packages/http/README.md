@@ -120,5 +120,6 @@ With `Discover::testing()` on, discovery also picks an installed mock client, su
 ## Next steps
 
 - [`psr-discovery/discovery`](https://github.com/psr-discovery/discovery): how lookups work, `Discover::explain()` and the supported packages
+- [Coming from php-http/discovery](https://github.com/psr-discovery/discovery#coming-from-php-httpdiscovery): `Client` takes the place of `Http\Discovery\Psr18Client` and `Psr17Factory`
 - [CHANGELOG](https://github.com/psr-discovery/psr-discovery/blob/2.x/CHANGELOG.md)
 - [Contributing](https://github.com/psr-discovery/psr-discovery/blob/2.x/CONTRIBUTING.md)
