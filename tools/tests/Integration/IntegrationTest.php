@@ -131,8 +131,9 @@ describe('scenarios', function (): void {
                 'testing' => true,
                 'skip' => ['cache' => 'It stores nothing.'],
                 'expect' => ['httpFactories' => 'Fixture\\Factory from fixture/psr7', 'httpUriFactory' => null, 'logger' => 'Fixture\\Logger from the container'],
+                'suggest' => ['clock' => 'fixture/clock', 'simpleCache' => 'fixture/cache'],
                 'versions' => [
-                    '1' => ['require' => ['fixture/framework' => '^1.0'], 'php' => ['8.5', '8.5'], 'expect' => ['logger' => null]],
+                    '1' => ['require' => ['fixture/framework' => '^1.0'], 'php' => ['8.5', '8.5'], 'expect' => ['logger' => null], 'suggest' => ['clock' => 'fixture/other']],
                     '2' => ['require' => ['fixture/framework' => '^2.0', 'fixture/psr7' => '^2.0'], 'app' => 'apps/app.php', 'description' => 'The second major.', 'testing' => false, 'php' => ['8.6', null]],
                 ],
             ]),
@@ -155,6 +156,9 @@ describe('scenarios', function (): void {
             ->and($first->app)->toBeNull()
             ->and($first->testing)->toBeTrue()
             ->and($first->skip)->toBe(['cache' => 'It stores nothing.'])
+            ->and($first->suggest)->toBe(['clock' => 'fixture/other', 'simpleCache' => 'fixture/cache'])
+            ->and($second->suggest)->toBe(['clock' => 'fixture/clock', 'simpleCache' => 'fixture/cache'])
+            ->and($bare->suggest)->toBe([])
             ->and([$first->minimumPhp, $first->maximumPhp])->toBe(['8.5', '8.5'])
             ->and(array_filter($first->expect, static fn(?string $found): bool => null !== $found))->toBe([
                 'httpRequestFactory' => 'Fixture\\Factory from fixture/psr7',
@@ -170,6 +174,20 @@ describe('scenarios', function (): void {
             ->and($second->testing)->toBeFalse()
             ->and($second->expect['logger'])->toBe('Fixture\\Logger from the container')
             ->and([$second->minimumPhp, $second->maximumPhp])->toBe(['8.6', null]);
+    });
+
+    it('reads a suggestion for httpFactories as one for each factory that is not named itself', function (): void {
+        integrationFiles($this->directory, ['scenarios/slim.php' => integrationScenario(['suggest' => ['httpFactories' => 'fixture/psr7', 'httpUriFactory' => 'fixture/uri', 'clock' => 'fixture/clock']])]);
+
+        expect(Scenarios::load($this->directory)[0]->suggest)->toBe([
+            'clock' => 'fixture/clock',
+            'httpRequestFactory' => 'fixture/psr7',
+            'httpResponseFactory' => 'fixture/psr7',
+            'httpServerRequestFactory' => 'fixture/psr7',
+            'httpStreamFactory' => 'fixture/psr7',
+            'httpUploadedFileFactory' => 'fixture/psr7',
+            'httpUriFactory' => 'fixture/uri',
+        ]);
     });
 
     it('rejects a scenario it cannot read', function (mixed $definition, string $message): void {
@@ -196,6 +214,8 @@ describe('scenarios', function (): void {
         'an expectation for an unknown method' => [['expect' => ['log' => null]], 'broken: expect names unknown methods: log.'],
         'an expectation that is no string' => [['expect' => ['logger' => false]], 'broken: expect must map each method to a string or null.'],
         'a skip for an unknown method' => [['skip' => ['monolog/monolog' => 'It writes nowhere.']], 'broken: skip names unknown methods: monolog/monolog.'],
+        'a suggestion for an unknown method' => [['suggest' => ['log' => 'fixture/log']], 'broken: suggest names unknown methods: log.'],
+        'a suggestion that is no string' => [['suggest' => ['clock' => null]], 'broken: suggest must map names to strings.'],
         'a bootstrap that does not exist' => [['bootstrap' => 'apps/missing.php'], 'broken: apps/missing.php does not exist.'],
         'an app that is no string' => [['app' => ['apps/app.php']], 'broken: app must be a string.'],
     ]);
@@ -364,6 +384,20 @@ describe('runner', function (): void {
                 'the suite raises no deprecation',
                 'an unreadable check',
             ]);
+    });
+
+    it('fails a cell whose error suggests another package than the scenario names', function (): void {
+        $calls = [];
+        $cell = integrationCell(['expect' => array_fill_keys(array_keys(Suite::interfaces()), null), 'suggest' => ['cache' => 'fixture/cache', 'clock' => 'fixture/clock', 'httpClient' => 'fixture/client']]);
+        $run = fn(mixed $suggested, bool $record = false): Result => new Runner('/repo', $this->work, integrationExecute($calls, report: ['suggested' => $suggested]), $this->packages, 'php', 'composer', '8.5', $record)->run($cell);
+
+        expect($run(['cache' => 'fixture/cache', 'clock' => 'fixture/clock', 'httpClient' => 'fixture/client', 'logger' => null])->status)->toBe(Status::Passed)
+            ->and($run(['cache' => 'fixture/cache', 'clock' => 'fixture/other', 'httpClient' => null])->failures)->toBe([
+                'clock: expected the suggestion fixture/clock, found fixture/other',
+                'httpClient: expected the suggestion fixture/client, found none',
+            ])
+            ->and($run('none')->failures)->toHaveCount(3)
+            ->and($run([], true)->status)->toBe(Status::Passed);
     });
 
     it('reads a * in an expectation as any characters, for a class whose name is generated', function (): void {

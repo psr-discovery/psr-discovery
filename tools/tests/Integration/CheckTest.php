@@ -66,6 +66,7 @@ it('names where each interface comes from, uses what it found and reports the in
         ->and($report['discovered']['httpStreamFactory'])->toBe('GuzzleHttp\\Psr7\\HttpFactory from guzzlehttp/psr7')
         ->and($report['discovered']['eventDispatcher'])->toBeNull()
         ->and($report['versions'])->toBe(['guzzlehttp/guzzle' => InstalledVersions::getPrettyVersion('guzzlehttp/guzzle')])
+        ->and($report['suggested'])->toBe(['cache' => 'cache/array-adapter', 'container' => null, 'eventDispatcher' => null, 'simpleCache' => 'cache/array-adapter'])
         ->and(array_filter($checks, static fn(array $check): bool => false === $check[0]))->toBe([])
         ->and($checks['the bootstrap runs'])->toBe([true, ''])
         ->and($checks['psr-discovery/discovery is installed from this repository'])->toBe([true, ''])

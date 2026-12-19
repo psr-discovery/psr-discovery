@@ -38,7 +38,7 @@ final readonly class Generator
 
     /**
      * @return array{
-     *     builds: array<string, list<array{package: string, constraint: string, build: string, testing: bool, bounds: list<array{string, string, string, string}>}>>,
+     *     builds: array<string, list<array{package: string, constraint: string, build: string, testing: bool, bounds: list<array{string, string, string, string}>, with?: list<string>}>>,
      *     hints: array<string, list<array{package: string, constraint: string, bounds: list<array{string, string, string, string}>}>>
      * }
      */
@@ -71,6 +71,7 @@ final readonly class Generator
                         'build' => "{$class}::{$method->name}",
                         'testing' => $build->testing,
                         'bounds' => self::bounds($build->constraint, $where),
+                        ...self::companions($build, $where),
                     ];
 
                     foreach ($interfaces as $interface) {
@@ -152,6 +153,28 @@ final readonly class Generator
             $interval->getEnd()->getVersion(),
             $interval->getEnd()->getOperator(),
         ], $intervals['numeric']));
+    }
+
+    /**
+     * @return array{with?: list<string>}
+     */
+    private static function companions(Builds $build, string $where): array
+    {
+        foreach ($build->with as $position => $package) {
+            if (1 !== preg_match('{^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$}D', $package)) {
+                throw new InvalidProvider("{$where}: \"{$package}\" is not a package name.");
+            }
+
+            if ($package === $build->package) {
+                throw new InvalidProvider("{$where}: {$package} cannot be its own companion.");
+            }
+
+            if (array_search($package, $build->with, true) !== $position) {
+                throw new InvalidProvider("{$where}: \"{$package}\" is named twice.");
+            }
+        }
+
+        return [] === $build->with ? [] : ['with' => $build->with];
     }
 
     private static function export(mixed $value, int $depth): string

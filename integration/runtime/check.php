@@ -31,6 +31,7 @@ $context = ['project' => $input['project'], 'url' => $server->url];
 $deprecations = [];
 $warnings = [];
 $discovered = [];
+$suggested = [];
 $classes = [];
 $instances = [];
 $versions = [];
@@ -104,11 +105,12 @@ foreach ($input['interfaces'] as $method => $interface) {
         $checks->that("{$method} names the installed version of {$explanation->package}", is_string($installed) && '' !== $installed, 'explain() has no version for it');
     }
 
-    $checks->attempt("Discover::{$method}() returns what explain() names", static function () use ($method, $explanation): bool|string {
+    $checks->attempt("Discover::{$method}() returns what explain() names", static function () use ($method, $explanation, &$suggested): bool|string {
         try {
             $found = Discover::{$method}()::class;
-        } catch (NotDiscovered) {
+        } catch (NotDiscovered $exception) {
             $found = null;
+            $suggested[$method] = $exception->suggestion;
         }
 
         return $found === $explanation->class ? true : 'it returned ' . ($found ?? 'nothing');
@@ -177,5 +179,6 @@ $server->stop();
 file_put_contents($outputFile, json_encode([
     'checks' => $checks->all(),
     'discovered' => $discovered,
+    'suggested' => $suggested,
     'versions' => $versions,
 ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));

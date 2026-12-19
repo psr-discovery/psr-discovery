@@ -27,7 +27,7 @@ it('lists the builders of each interface in declaration order, with parsed bound
             'Fixture\\Speaker' => [
                 ['package' => 'fixture/mock', 'constraint' => '^1.0', 'build' => Alpha::class . '::mock', 'testing' => true, 'bounds' => [caret('1.0', '2')]],
                 $both,
-                ['package' => 'fixture/beta', 'constraint' => '>=2.1 <2.5', 'build' => Beta::class . '::beta', 'testing' => false, 'bounds' => [['2.1.0.0-dev', '>=', '2.5.0.0-dev', '<']]],
+                ['package' => 'fixture/beta', 'constraint' => '>=2.1 <2.5', 'build' => Beta::class . '::beta', 'testing' => false, 'bounds' => [['2.1.0.0-dev', '>=', '2.5.0.0-dev', '<']], 'with' => ['fixture/framework', 'fixture/runtime']],
             ],
             'Fixture\\Listener' => [$both],
         ],
@@ -72,6 +72,9 @@ it('rejects an invalid provider', function (string $class, string $message): voi
     'a branch constraint' => [Invalid\BranchConstraint::class, Invalid\BranchConstraint::class . '::speaker(): the constraint "dev-main || ^1.0" matches branches; use version ranges only.'],
     'a wildcard constraint' => [Invalid\AnyConstraint::class, Invalid\AnyConstraint::class . '::speaker(): the constraint "*" matches branches; use version ranges only.'],
     'an invalid constraint' => [Invalid\BadConstraint::class, Invalid\BadConstraint::class . '::speaker(): the constraint "not a constraint" is not valid.'],
+    'a companion that is no package name' => [Invalid\BadCompanion::class, Invalid\BadCompanion::class . '::speaker(): "Not A Package" is not a package name.'],
+    'its own package as a companion' => [Invalid\OwnCompanion::class, Invalid\OwnCompanion::class . '::speaker(): fixture/a cannot be its own companion.'],
+    'a companion named twice' => [Invalid\RepeatedCompanion::class, Invalid\RepeatedCompanion::class . '::speaker(): "fixture/framework" is named twice.'],
     'a missing class' => ['Fixture\\Missing', 'Fixture\\Missing is not a class.'],
     'no interfaces' => [Invalid\NoInterfaces::class, Invalid\NoInterfaces::class . '::speaker() must build at least one interface.'],
     'a branch hint' => [Invalid\BadHint::class, Invalid\BadHint::class . ': the constraint "dev-main" matches branches; use version ranges only.'],

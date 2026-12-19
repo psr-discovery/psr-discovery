@@ -6,7 +6,7 @@ namespace PsrDiscovery\Tools\Integration;
 
 final class Scenarios
 {
-    private const array KEYS = ['app', 'bootstrap', 'composer', 'description', 'expect', 'extra', 'php', 'plugins', 'replace', 'require', 'skip', 'testing'];
+    private const array KEYS = ['app', 'bootstrap', 'composer', 'description', 'expect', 'extra', 'php', 'plugins', 'replace', 'require', 'skip', 'suggest', 'testing'];
 
     /**
      * @return array<string, array<string, list<string>>>
@@ -113,6 +113,7 @@ final class Scenarios
             self::skips($id, self::strings($merged('skip'))),
             self::flag($id, $value('testing') ?? false),
             self::collection($value('extra') ?? [], "{$id}: extra must be an array."),
+            self::suggestions($id, self::strings($merged('suggest'))),
         );
     }
 
@@ -262,6 +263,32 @@ final class Scenarios
     private static function strings(array $map): array
     {
         return array_filter($map, static fn(?string $value): bool => null !== $value);
+    }
+
+    /**
+     * @param array<string, string> $suggest
+     *
+     * @return array<string, string>
+     */
+    private static function suggestions(string $id, array $suggest): array
+    {
+        $unknown = array_diff(array_keys($suggest), array_keys(Suite::interfaces()), ['httpFactories']);
+
+        if ([] !== $unknown) {
+            throw new InvalidScenario("{$id}: suggest names unknown methods: " . implode(', ', $unknown) . '.');
+        }
+
+        $resolved = [];
+
+        foreach (array_keys(Suite::interfaces()) as $method) {
+            $package = $suggest[$method] ?? (in_array($method, Suite::factories(), true) ? ($suggest['httpFactories'] ?? null) : null);
+
+            if (null !== $package) {
+                $resolved[$method] = $package;
+            }
+        }
+
+        return $resolved;
     }
 
     private static function text(string $id, string $key, mixed $value): string

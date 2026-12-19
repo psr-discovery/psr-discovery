@@ -14,6 +14,7 @@ final readonly class Cell
      * @param list<string> $plugins
      * @param array<array-key, mixed> $extra
      * @param array<string, string> $skip
+     * @param array<string, string> $suggest
      */
     public function __construct(
         public string $id,
@@ -31,6 +32,7 @@ final readonly class Cell
         public array $skip = [],
         public bool $testing = false,
         public array $extra = [],
+        public array $suggest = [],
     ) {}
 
     public function runs(string $php): bool

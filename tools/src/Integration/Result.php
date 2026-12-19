@@ -38,6 +38,16 @@ final readonly class Result
             }
         }
 
+        $suggested = self::texts($report['suggested'] ?? null);
+
+        foreach ($record ? [] : $cell->suggest as $method => $expected) {
+            $found = $suggested[$method] ?? null;
+
+            if ($expected !== $found) {
+                $failures[] = sprintf('%s: expected the suggestion %s, found %s', $method, $expected, $found ?? 'none');
+            }
+        }
+
         foreach (self::checks($report['checks'] ?? null) as [$name, $passed, $detail]) {
             if (false === $passed) {
                 $failures[] = '' === $detail ? $name : "{$name}: {$detail}";
