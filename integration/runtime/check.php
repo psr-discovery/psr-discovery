@@ -97,6 +97,11 @@ foreach ($input['interfaces'] as $method => $interface) {
         default => $explanation->package,
     } : null;
 
+    if (Source::Provider === $explanation->source) {
+        $installed = $explanation->selected?->installed;
+        $checks->that("{$method} names the installed version of {$explanation->package}", is_string($installed) && '' !== $installed, 'explain() has no version for it');
+    }
+
     $checks->attempt("Discover::{$method}() returns what explain() names", static function () use ($method, $explanation): bool|string {
         try {
             $found = Discover::{$method}()::class;
