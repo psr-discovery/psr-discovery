@@ -56,9 +56,15 @@
                 <file name="packages/discovery/src/Internal/Report.php" />
             </errorLevel>
         </TaintedCallable>
+        <TaintedInclude>
+            <errorLevel type="suppress">
+                <file name="packages/discovery/src/Internal/Bootstrap.php" />
+            </errorLevel>
+        </TaintedInclude>
         <UnresolvableInclude>
             <errorLevel type="suppress">
                 <file name="packages/discovery/bin/psr-discovery" />
+                <file name="packages/discovery/src/Internal/Bootstrap.php" />
                 <file name="tools/src/Integration/Scenarios.php" />
             </errorLevel>
         </UnresolvableInclude>

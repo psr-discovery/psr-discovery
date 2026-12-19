@@ -37,6 +37,7 @@ $instances = [];
 $versions = [];
 $previous = null;
 $application = null;
+$booted = false;
 
 register_shutdown_function($server->stop(...));
 
@@ -71,8 +72,9 @@ foreach (InstalledVersions::getInstalledPackages() as $package) {
 
 if (null !== $input['bootstrap']) {
     fwrite(STDERR, "Running the bootstrap.\n");
-    $checks->attempt('the bootstrap runs', static function () use ($input, $context, &$application): bool {
+    $checks->attempt('the bootstrap runs', static function () use ($input, $context, &$application, &$booted): bool {
         $application = (require $input['bootstrap'])($context);
+        $booted = true;
 
         return true;
     });
@@ -122,7 +124,7 @@ foreach ($input['interfaces'] as $method => $interface) {
 }
 
 $checks->attempt('vendor/bin/psr-discovery explains what the packages provide', static function () use ($autoload, $input, $classes): bool|string {
-    $process = proc_open([PHP_BINARY, dirname($autoload) . '/bin/psr-discovery', 'explain', '--json'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $process = proc_open([PHP_BINARY, dirname($autoload) . '/bin/psr-discovery', 'explain', '--json', '--no-bootstrap'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     $output = [stream_get_contents($pipes[1]), stream_get_contents($pipes[2])];
     $code = proc_close($process);
 
@@ -160,6 +162,34 @@ if (null !== $input['app']) {
     fwrite(STDERR, "Running the app.\n");
     $checks->attempt('the app runs', static function () use ($input, $checks, $context, $application, $instances): bool {
         (require $input['app'])($checks, $context + ['application' => $application, 'instances' => $instances]);
+
+        return true;
+    });
+}
+
+if ($booted) {
+    fwrite(STDERR, "Booting through the binary.\n");
+    $checks->attempt('vendor/bin/psr-discovery boots the application and explains what it gets', static function () use ($autoload, $input, $context, $classes): bool|string {
+        $manifest = $input['project'] . '/composer.json';
+        $named = is_file($manifest) ? json_decode((string) file_get_contents($manifest), true, flags: JSON_THROW_ON_ERROR)['extra']['psr-discovery']['bootstrap'] ?? null : null;
+        $shim = $input['project'] . '/' . ($named ?? 'psr-discovery-bootstrap.php');
+        is_dir(dirname($shim)) || mkdir(dirname($shim), recursive: true);
+        file_put_contents($shim, "<?php\n\ndeclare(strict_types=1);\n\nreturn (require " . var_export($input['bootstrap'], true) . ')(' . var_export($context, true) . ");\n");
+        $process = proc_open([PHP_BINARY, dirname($autoload) . '/bin/psr-discovery', 'explain', '--json', ...(null === $named ? ['--bootstrap=' . $shim] : [])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $output = [stream_get_contents($pipes[1]), stream_get_contents($pipes[2])];
+        $code = proc_close($process);
+
+        if (0 !== $code) {
+            return "it exited with {$code}: " . trim(implode("\n", $output));
+        }
+
+        $rows = array_column(json_decode((string) $output[0], true, flags: JSON_THROW_ON_ERROR), null, 'shortcut');
+
+        foreach ($classes as $method => $class) {
+            if (($rows[$method]['class'] ?? null) !== $class) {
+                return 'it names ' . ($rows[$method]['class'] ?? 'nothing') . " for {$method}, and the application gets " . ($class ?? 'nothing');
+            }
+        }
 
         return true;
     });

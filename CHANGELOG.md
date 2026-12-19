@@ -25,6 +25,7 @@ All notable changes to this project are documented in this file. The format is b
 - `Outcome::NeedsConfiguration`: `explain()` and `NotDiscovered` name an installed package that only the application can configure, such as `tempest/http-client`.
 - `NotDiscovered::$suggestion`: the error and the explain commands suggest the package that fits the application instead of always the first one. In a Symfony application that is `symfony/http-client`, `symfony/clock` and `nyholm/psr7`, beside Slim it is `slim/psr7`, and beside Mezzio or Stratigility `laminas/laminas-diactoros`. A package named with `prefer()` or a registered provider comes first.
 - `vendor/bin/psr-discovery explain`, `php artisan psr-discovery:explain` in Laravel and `bin/console psr-discovery:explain` in Symfony: one line for each shortcut of `Discover`, with the class it returns and where that comes from, or why an installed package did not answer and what to install. A name narrows it to one shortcut or interface and makes the exit code 1 when nothing is discovered for it, `-v` adds what was tried and `--json` prints data.
+- `vendor/bin/psr-discovery explain --bootstrap=<file>` boots the application with that file first and explains what it gets, and `extra.psr-discovery.bootstrap` in the application's `composer.json` names the file once. The command attaches nothing itself: it says so when the file leaves no container attached, and explains the `Discovery` a file returns. Without a bootstrap it names the console command of the framework it finds installed.
 
 ### Changed
 

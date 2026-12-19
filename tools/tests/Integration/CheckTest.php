@@ -11,11 +11,16 @@ use PsrDiscovery\Tools\Integration\Suite;
  *
  * @return array{int, array<string, mixed>|null, string, string}
  */
-function integrationCheck(array $input = []): array
+function integrationCheck(array $input = [], ?string $manifest = null): array
 {
     $root = dirname(__DIR__, 3);
     $directory = sys_get_temp_dir() . '/psr-discovery-check-' . bin2hex(random_bytes(4));
     mkdir($directory);
+
+    if (null !== $manifest) {
+        file_put_contents("{$directory}/composer.json", $manifest);
+    }
+
     file_put_contents("{$directory}/input.json", json_encode([
         'app' => null,
         'bootstrap' => null,
@@ -69,6 +74,7 @@ it('names where each interface comes from, uses what it found and reports the in
         ->and($report['suggested'])->toBe(['cache' => 'cache/array-adapter', 'container' => null, 'eventDispatcher' => null, 'simpleCache' => 'cache/array-adapter'])
         ->and(array_filter($checks, static fn(array $check): bool => false === $check[0]))->toBe([])
         ->and($checks['the bootstrap runs'])->toBe([true, ''])
+        ->and($checks['vendor/bin/psr-discovery boots the application and explains what it gets'])->toBe([true, ''])
         ->and($checks['psr-discovery/discovery is installed from this repository'])->toBe([true, ''])
         ->and($checks['psr-discovery/http is installed from this repository'])->toBe([true, ''])
         ->and($checks)->not->toHaveKey('psr-discovery/psr-discovery is installed from this repository')
@@ -145,6 +151,19 @@ it('fails a binary that has no line for a shortcut, and hands the application to
         ->and(integrationChecks($booted)['the app is given what the bootstrap returned'])->toBe([true, '']);
 });
 
+it('fails a binary that does not boot the application, or that fails with its bootstrap', function (): void {
+    [, $outside] = integrationCheck(['bootstrap' => integrationFixture('attach.php')], '{"extra": {"psr-discovery": {"bootstrap": "boot.php"}}}');
+    [, $twice] = integrationCheck(['bootstrap' => integrationFixture('once.php')]);
+    $check = 'vendor/bin/psr-discovery boots the application and explains what it gets';
+
+    expect(integrationChecks($outside)[$check])->toBe([false, 'it names nothing for logger, and the application gets Psr\\Log\\NullLogger'])
+        ->and(integrationChecks($twice)['the bootstrap runs'])->toBe([true, ''])
+        ->and(integrationChecks($twice)[$check][0])->toBeFalse()
+        ->and(integrationChecks($twice)[$check][1])->toStartWith('it exited with 2: The bootstrap ')
+        ->and(integrationChecks($twice)[$check][1])->toContain('failed with RuntimeException')
+        ->and(integrationChecks($twice)[$check][1])->toContain('The application was booted before.');
+});
+
 it('fails the bootstrap or the app that throws, and goes on', function (): void {
     [$code, $report, $output] = integrationCheck(['bootstrap' => integrationFixture('broken.php'), 'app' => integrationFixture('throws.php')]);
     $checks = integrationChecks($report);
@@ -152,6 +171,7 @@ it('fails the bootstrap or the app that throws, and goes on', function (): void 
     expect($code)->toBe(0, $output)
         ->and($checks['the bootstrap runs'][0])->toBeFalse()
         ->and($checks['the bootstrap runs'][1])->toStartWith('RuntimeException: The framework does not boot in ')
+        ->and($checks)->not->toHaveKey('vendor/bin/psr-discovery boots the application and explains what it gets')
         ->and($checks['the app runs'])->toBe([false, 'LogicException: The app stopped.'])
         ->and($report['discovered']['httpClient'])->toBe('GuzzleHttp\\Client from guzzlehttp/guzzle');
 });
