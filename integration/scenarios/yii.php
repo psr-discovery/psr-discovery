@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 return [
-    'description' => 'Yii 3, with the packages its application template requires and its config plugin, which merges the bootstrap of the bridge.',
+    'description' => 'Yii 3, with the packages its application template requires and its config plugin, which merges the bootstrap of the bridge and its console command.',
     'plugins' => ['yiisoft/config'],
     'extra' => [
         'config-plugin' => [
             'params' => [],
             'params-web' => '$params',
+            'params-console' => '$params',
             'di' => [],
             'di-web' => '$di',
             'events' => [],
@@ -18,6 +19,7 @@ return [
         ],
     ],
     'bootstrap' => 'apps/yii.php',
+    'app' => 'apps/explain.php',
     'expect' => [
         'container' => 'Yiisoft\Di\Container from the container',
         'eventDispatcher' => 'Yiisoft\EventDispatcher\Dispatcher\Dispatcher from the container',

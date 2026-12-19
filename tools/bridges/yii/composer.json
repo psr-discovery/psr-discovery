@@ -1,6 +1,6 @@
 {
   "name": "psr-discovery/bridge-smoke-yii",
-  "description": "Installs the Yii 3 config plugin, which merges the bootstrap the core package declares, and runs it.",
+  "description": "Installs the Yii 3 config plugin, which merges the bootstrap and the console command the core package declares, and runs both.",
   "license": [
     "MIT",
     "Apache-2.0"
@@ -11,7 +11,9 @@
     "psr/log": "^3.0",
     "yiisoft/config": "^1.1",
     "yiisoft/di": "^1.0",
-    "yiisoft/yii-runner": "^2.0"
+    "yiisoft/yii-console": "^2.3",
+    "yiisoft/yii-runner": "^2.0",
+    "yiisoft/yii-runner-console": "^2.0"
   },
   "repositories": [
     {
@@ -51,6 +53,7 @@
       "params": "params.php",
       "bootstrap-web": [],
       "bootstrap-console": [],
+      "params-console": "$params",
       "di": "di.php"
     }
   }

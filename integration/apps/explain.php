@@ -6,20 +6,30 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application as Laravel;
 use PsrDiscovery\Integration\Runtime\Checks;
 use Symfony\Bundle\FrameworkBundle\Console\Application as Console;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Yiisoft\Di\Container as Yii;
+use Yiisoft\Yii\Console\CommandLoader;
+use Yiisoft\Yii\Runner\Console\ConsoleApplicationRunner;
 
 return static function (Checks $checks, array $context): void {
     $application = $context['application'];
     $missing = null;
-    $run = static function (array $input) use ($application): array {
+    $run = static function (array $input) use ($application, $context): array {
         if ($application instanceof Laravel) {
             $kernel = $application->make(Kernel::class);
 
             return [$kernel->call('psr-discovery:explain', $input), $kernel->output()];
         }
 
-        $console = new Console($application);
+        if ($application instanceof Yii) {
+            $console = new Application();
+            $console->setCommandLoader(new CommandLoader($application, new ConsoleApplicationRunner($context['project'], configDirectory: '')->getConfig()->get('params-console')['yiisoft/yii-console']['commands']));
+        } else {
+            $console = new Console($application);
+        }
+
         $console->setAutoExit(false);
         $output = new BufferedOutput();
 
